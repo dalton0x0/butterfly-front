@@ -3,6 +3,7 @@ import {computed} from 'vue'
 import {useRoute} from 'vue-router'
 import DefaultLayout from '@/layouts/DefaultLayout.vue'
 import AuthLayout from '@/layouts/AuthLayout.vue'
+import ServiceReconnectingNotice from '@/components/ServiceReconnectingNotice.vue'
 import {useAuthStore} from '@/stores/auth'
 
 const route = useRoute()
@@ -32,4 +33,5 @@ const layout = computed(() => {
       <component :is="Component" :key="current.path"/>
     </RouterView>
   </component>
+  <ServiceReconnectingNotice/>
 </template>
