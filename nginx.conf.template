@@ -288,11 +288,28 @@ server {
     # le routeur Vue de résoudre la navigation. Sans cette règle, un rechargement sur
     # /profil produirait une erreur 404 de nginx.
     location / {
-        try_files $uri $uri/ /index.html;
+        try_files $uri $uri/ @spa;
 
         # Sans cette directive, le navigateur peut garder un index.html périmé qui
         # référence des assets à empreinte disparus après un redéploiement, d'où une
         # page blanche. La directive expires n'écrase pas les add_header hérités.
+        expires -1;
+    }
+
+    # Repli vers index.html, sauf pour une adresse qui finit par une extension.
+    #
+    # Les adresses du routeur Vue n'ont jamais d'extension (/profil, /cours/12). Un fichier
+    # absent comme /sitemap.xml ou /favicon.ico reçoit donc une vraie 404. Sans cela, nginx
+    # renvoyait index.html avec un statut 200 : un robot qui demandait un fichier recevait
+    # une page HTML et la prenait pour le fichier demandé.
+    #
+    # Seul un return est placé dans le if : c'est l'usage que la documentation de nginx
+    # garantit sans effet de bord.
+    location @spa {
+        if ($uri ~ "\.[^/]+$") {
+            return 404;
+        }
+        try_files /index.html =404;
         expires -1;
     }
 }
