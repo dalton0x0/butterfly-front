@@ -177,7 +177,8 @@ async function goToLogin() {
               :class="errors.newPassword ? 'border-danger' : 'border-input'"
             />
             <Icon name="lock" :size="18" class="absolute left-3 top-1/2 -translate-y-1/2 text-muted"/>
-            <button type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-ink"
+            <button type="button"
+                    class="absolute right-2 top-1/2 -translate-y-1/2 inline-flex items-center justify-center w-6 h-6 text-muted hover:text-ink"
                     :aria-label="showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
                     @click="showPassword = !showPassword">
               <Icon :name="showPassword ? 'visibility_off' : 'visibility'" :size="18"/>

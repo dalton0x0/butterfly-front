@@ -132,7 +132,9 @@ async function handleLogin() {
             placeholder="••••••••"
             class="flex-1 outline-none text-[15px] bg-transparent"
           />
-          <button type="button" class="text-muted hover:text-ink transition-colors"
+          <button type="button"
+                  class="shrink-0 inline-flex items-center justify-center w-6 h-6 text-muted hover:text-ink transition-colors"
+                  :aria-label="showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
                   @click="showPassword = !showPassword">
             <Icon :name="showPassword ? 'visibility_off' : 'visibility'" :size="20"/>
           </button>
