@@ -598,7 +598,7 @@ contenu de la version.
 
 ## Historique des versions
 
-Version courante : **v3.9.O**.
+Version courante : **v3.9.1**.
 
 L'historique complet des versions avec le détail de chaque livraison est dans [CHANGELOG.md](CHANGELOG.md).
 
