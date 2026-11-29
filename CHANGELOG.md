@@ -11,6 +11,15 @@ commits qu'elle apporte. La toute première version renvoie vers son tag n'ayant
 
 ---
 
+## [v3.9.1](https://github.com/dalton0x0/butterfly-front/compare/v3.9.0...v3.9.1) - 2026-11-29
+
+Corrections relevées par Lighthouse. Les boutons qui affichent ou masquent un mot de passe ont
+un nom lisible par les lecteurs d'écran et une zone cliquable de 24 pixels au moins. Le gris des
+légendes passe de `#6d8196` à `#586b80` pour atteindre un contraste de 4,5 sur toutes les
+surfaces claires. `index.html` porte une meta description et `robots.txt` interdit
+l'exploration par les moteurs de recherche. nginx répond par une 404 à une adresse avec
+extension qui ne correspond à aucun fichier au lieu de renvoyer l'application avec un statut 200.
+
 ## [v3.9.0](https://github.com/dalton0x0/butterfly-front/compare/v3.8.2...v3.9.0) - 2026-11-29
 
 Pendant un déploiement, le backend est injoignable environ une minute. Les lectures sont
