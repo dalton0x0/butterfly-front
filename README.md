@@ -175,6 +175,10 @@ un jeton de rafraîchissement de longue durée, avec rotation à chaque renouvel
   le second serait vu comme un rejeu et le backend révoquerait toutes les sessions. Le jeton est
   relu après obtention du verrou, un verrou seul ne disant rien de ce qui s'est passé pendant
   l'attente.
+- `services/serviceAvailability.js` : relance des lectures quand le backend est injoignable
+  (502, 503, 504), par exemple pendant un déploiement. Jusqu'à 10 essais sur environ 1 min 30
+  avec un message « Mise à jour en cours » (`ServiceReconnectingNotice`). Les écritures ne sont
+  jamais relancées. Le refresh du jeton l'est sur 502 et 503 seulement : le backend ne l'a pas reçu.
 - `services/tokenStorage.js` : persistance des jetons, toujours dans le `localStorage` partagé par
   les onglets. Un lien ouvert depuis un e-mail retrouve ainsi la session. Sans « Se souvenir de
   moi », un cookie de session sert de témoin : quand le navigateur a été fermé, il a disparu et les
@@ -594,7 +598,7 @@ contenu de la version.
 
 ## Historique des versions
 
-Version courante : **v3.8.1**.
+Version courante : **v3.9.O**.
 
 L'historique complet des versions avec le détail de chaque livraison est dans [CHANGELOG.md](CHANGELOG.md).
 

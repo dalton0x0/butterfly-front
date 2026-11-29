@@ -11,6 +11,14 @@ commits qu'elle apporte. La toute première version renvoie vers son tag n'ayant
 
 ---
 
+## [v3.9.0](https://github.com/dalton0x0/butterfly-front/compare/v3.8.2...v3.9.0) - 2026-11-29
+
+Pendant un déploiement, le backend est injoignable environ une minute. Les lectures sont
+désormais relancées jusqu'à son retour avec le message « Mise à jour en cours, reconnexion au
+serveur... » au lieu d'une erreur. Les écritures ne sont pas relancées et affichent un message
+d'indisponibilité explicite. Le renouvellement du jeton est relancé lui aussi sur 502 et 503 :
+l'utilisateur n'est plus déconnecté si son jeton expire pendant la coupure.
+
 ## [v3.8.2](https://github.com/dalton0x0/butterfly-front/compare/v3.8.1...v3.8.2) - 2026-11-29
 
 L'image Docker part de `nginx/nginx-unprivileged:1.30-alpine`. Le projet publie désormais sous
