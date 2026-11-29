@@ -11,6 +11,13 @@ commits qu'elle apporte. La toute première version renvoie vers son tag n'ayant
 
 ---
 
+## [v3.8.2](https://github.com/dalton0x0/butterfly-front/compare/v3.8.1...v3.8.2) - 2026-11-29
+
+L'image Docker part de `nginx/nginx-unprivileged:1.30-alpine`. Le projet publie désormais sous
+cet espace de noms et l'ancien (`nginxinc/`) n'était plus mis à jour. L'image embarque nginx
+1.30.8 qui corrige les failles publiées le 18 novembre 2026 (dont CVE-2026-123007 et
+CVE-2026-123633). Le scan Trivy de la CI bloquait la publication.
+
 ## [v3.8.1](https://github.com/dalton0x0/butterfly-front/compare/v3.8.0...v3.8.1) - 2026-11-26
 
 Le réglage « Nouvelles inscriptions » du profil décrit le nouveau moment de l'envoi : quand un
