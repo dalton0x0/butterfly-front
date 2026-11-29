@@ -1,0 +1,4 @@
+# Butterfly est une plateforme privée : ses pages n'ont pas à être explorées par les
+# moteurs de recherche. Ce fichier est servi à la racine de chaque environnement.
+User-agent: *
+Disallow: /
