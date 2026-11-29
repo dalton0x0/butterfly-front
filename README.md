@@ -564,6 +564,13 @@ L'analyse SonarQube reste locale (voir [Accessibilité et qualité](#accessibili
 - Commits au format Conventional Commits en anglais, atomiques.
 - Versionnage sémantique (SemVer) et tags Git annotés.
 
+### Pull requests
+
+Toute modification passe par une branche et une pull request, y compris en solo. Le modèle
+`.github/pull_request_template.md` préremplit la description avec la liste des vérifications à
+cocher avant la fusion. C'est la définition de « terminé » du projet. La branche `main` est
+protégée : fusion uniquement par pull request, CI verte obligatoire, aucun `push --force`.
+
 ### Tags Git
 
 Un tag annoté par version publiée, nommé `vMAJEUR.MINEUR.CORRECTIF`.
