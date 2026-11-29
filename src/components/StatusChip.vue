@@ -15,7 +15,7 @@ const classes = computed(() => {
     success: 'bg-[#16a34a]/12 text-[#16a34a]',
     warning: 'bg-[#f59e0b]/15 text-[#b45309]',
     danger: 'bg-[#ba1a1a]/10 text-[#ba1a1a]',
-    neutral: 'bg-[#6d8196]/12 text-[#6d8196]'
+    neutral: 'bg-[#586b80]/12 text-[#586b80]'
   }
   return map[props.variant] || map.neutral
 })

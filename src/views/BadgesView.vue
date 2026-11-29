@@ -120,7 +120,7 @@ onMounted(load)
           <Icon :name="badgeIcon(item.badge.icon)" :size="30" class="text-primary"/>
           <span
             v-if="!item.earned"
-            class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#6d8196] text-white flex items-center justify-center"
+            class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#586b80] text-white flex items-center justify-center"
           >
             <Icon name="lock" :size="14"/>
           </span>
@@ -158,7 +158,7 @@ onMounted(load)
         <Icon :name="badgeIcon(selected.badge.icon)" :size="42" class="text-primary"/>
         <span
           v-if="!selected.earned"
-          class="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[#6d8196] text-white flex items-center justify-center"
+          class="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[#586b80] text-white flex items-center justify-center"
         >
           <Icon name="lock" :size="16"/>
         </span>
@@ -172,7 +172,7 @@ onMounted(load)
         </span>
         <span
           class="inline-flex items-center gap-1 text-[12px] px-2 py-0.5 rounded-full"
-          :class="selected.earned ? 'bg-[#16a34a]/12 text-[#16a34a]' : 'bg-[#6d8196]/12 text-[#6d8196]'"
+          :class="selected.earned ? 'bg-[#16a34a]/12 text-[#16a34a]' : 'bg-[#586b80]/12 text-[#586b80]'"
         >
           <Icon :name="selected.earned ? 'check_circle' : 'schedule'" :size="14"/>
           {{ selected.earned ? 'Obtenu' : 'En cours' }}
