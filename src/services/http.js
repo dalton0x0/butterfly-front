@@ -13,11 +13,14 @@
      longue absence. Une réponse 401 reste traitée de la même façon (jeton révoqué,
      horloge du poste en retard) : refresh puis rejeu de la requête d'origine. Le back
      applique une rotation du refresh token donc on remplace bien le couple complet.
+  4. Relancer les lectures quand le backend est momentanément injoignable, par exemple
+     pendant un déploiement (voir serviceAvailability.js).
 */
 
 import axios from 'axios'
 import {ApiError} from './apiError'
 import {tokenStorage} from './tokenStorage'
+import {isRetryableRequest, isUnavailableStatus, retryWhileUnavailable} from './serviceAvailability'
 import {isAccessTokenExpiring} from '@/utils/jwt'
 
 // Racine de l'API, sans version. Exportée pour les routes que le back ne versionne pas
@@ -135,8 +138,14 @@ async function refreshTokens(previousRefreshToken) {
         })
     }
 
-    const {data: envelope} = await refreshClient.post('/auth/refresh', {
+    const sendRefresh = () => refreshClient.post('/auth/refresh', {
         refreshToken: currentRefreshToken
+    })
+    const {data: envelope} = await sendRefresh().catch((error) => {
+        if (!isRefreshNotReceived(error)) {
+            throw error
+        }
+        return retryWhileUnavailable(sendRefresh, isRefreshNotReceived)
     })
     const payload = envelope.data
 
@@ -152,6 +161,20 @@ async function refreshTokens(previousRefreshToken) {
         undefined,
         payload.sessionId
     )
+}
+
+/**
+ * Indique si un refresh a échoué sans atteindre le backend.
+ *
+ * Le refresh est relancé malgré son POST : sans cela, un jeton qui expire pendant un
+ * déploiement déconnecterait l'utilisateur. Seuls 502 et 503 sont retenus : nginx ou
+ * Traefik n'ont pas pu joindre le backend, qui n'a donc pas consommé le jeton. Un 504
+ * est exclu car le backend a pu faire la rotation avant l'expiration du délai : rejouer
+ * l'ancien jeton serait vu comme une réutilisation et révoquerait toutes les sessions.
+ */
+function isRefreshNotReceived(error) {
+    const status = error.response?.status
+    return status === 502 || status === 503
 }
 
 /**
@@ -230,6 +253,16 @@ http.interceptors.response.use(
         const original = error.config
         const status = error.response?.status
 
+        // Backend injoignable : la lecture est relancée jusqu'à son retour. Chaque
+        // relance porte _unavailableRetry pour que son propre échec remonte ici sous
+        // forme d'ApiError au lieu de lancer une seconde série de relances.
+        if (original && !original._unavailableRetry && isRetryableRequest(original, status)) {
+            return retryWhileUnavailable(
+                () => http({...original, _unavailableRetry: true}),
+                (retryError) => isRetryableRequest(original, retryError.status)
+            )
+        }
+
         // On ne tente un refresh que sur un 401 une seule fois par requête,
         // seulement si on dispose encore d'un refresh token, et jamais pour les
         // endpoints d'authentification eux-mêmes.
@@ -258,17 +291,28 @@ http.interceptors.response.use(
 async function normalizeError(error) {
     const body = await readErrorBody(error)
     const status = error.response?.status ?? 0
-    // Un envoi trop gros est refusé par nginx avant le back : la réponse est une page
-    // HTML sans message exploitable.
-    const fallbackMessage = status === 413
-        ? 'Le fichier envoyé est trop volumineux.'
-        : 'Une erreur est survenue. Veuillez réessayer.'
     return new ApiError({
         status,
-        message: body?.message || fallbackMessage,
+        message: body?.message || fallbackMessageFor(status),
         validationErrors: body?.validationErrors || null,
         cause: error
     })
+}
+
+/**
+ * Message de repli quand la réponse ne porte pas de message du back.
+ *
+ * Un envoi trop gros et un backend injoignable sont refusés par nginx avant le back :
+ * la réponse est une page HTML sans message exploitable.
+ */
+function fallbackMessageFor(status) {
+    if (status === 413) {
+        return 'Le fichier envoyé est trop volumineux.'
+    }
+    if (isUnavailableStatus(status)) {
+        return 'Le service est momentanément indisponible. Veuillez réessayer dans quelques instants.'
+    }
+    return 'Une erreur est survenue. Veuillez réessayer.'
 }
 
 /**
