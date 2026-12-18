@@ -46,21 +46,22 @@ server {
     # n'apprend plus quelle version de nginx chercher dans les bases de failles.
     server_tokens off;
 
-    # Adresse réelle du client quand un proxy HTTPS (Caddy en pré-production) est placé
+    # Adresse réelle du client quand un proxy HTTPS (Traefik sous Kubernetes) est placé
     # devant nginx.
     #
-    # Sans ces lignes, $remote_addr vaudrait l'adresse de Caddy pour toutes les requêtes.
+    # Sans ces lignes, $remote_addr vaudrait l'adresse de Traefik pour toutes les requêtes.
     # Le backend qui limite les connexions par adresse IP verrait alors tous les
     # utilisateurs comme un seul et les bloquerait ensemble après 20 tentatives.
     #
-    # nginx ne croit X-Forwarded-For que s'il vient d'une adresse privée, celle d'un
-    # conteneur du réseau Docker. Caddy réécrit cet en-tête avec l'adresse de la connexion,
-    # un client ne peut donc pas en imposer une autre. En pré-production, nginx n'est pas
-    # joignable depuis Internet : seul Caddy lui parle.
+    # nginx ne croit X-Forwarded-For que s'il vient d'une adresse privée, celle d'un pod
+    # du cluster ou d'un conteneur Docker. Traefik remplace cet en-tête par l'adresse de la
+    # connexion, car aucune adresse de confiance n'est déclarée dans sa configuration : un
+    # client ne peut donc pas en imposer une autre. Les NetworkPolicies n'ouvrent nginx
+    # qu'à Traefik.
     #
-    # En local sans Caddy, la requête arrive de la passerelle Docker, elle aussi privée :
-    # un X-Forwarded-For envoyé par le poste serait cru. C'est sans conséquence sur un
-    # poste de développement.
+    # En local sous Docker Compose, la requête arrive de la passerelle Docker, elle aussi
+    # privée : un X-Forwarded-For envoyé par le poste serait cru. C'est sans conséquence
+    # sur un poste de développement.
     set_real_ip_from 172.16.0.0/12;
     set_real_ip_from 10.0.0.0/8;
     set_real_ip_from 192.168.0.0/16;
@@ -161,7 +162,7 @@ server {
         # Il suffirait d'en changer à chaque requête pour disposer d'un quota neuf et
         # rendre la protection du formulaire de connexion inopérante.
         #
-        # nginx écrase donc l'en-tête au lieu de le compléter. Derrière Caddy,
+        # nginx écrase donc l'en-tête au lieu de le compléter. Derrière Traefik,
         # $remote_addr est déjà l'adresse du client grâce à set_real_ip_from plus haut.
         proxy_set_header X-Forwarded-For $remote_addr;
         proxy_set_header X-Forwarded-Proto $scheme;
