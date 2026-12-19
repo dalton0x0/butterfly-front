@@ -13,6 +13,9 @@
   - GET /api/blocks/{id}/members/candidates vers Page<UserResponse> (comptes ajoutables)
   - POST /api/blocks/{id}/members et /members/promotions/{promotionId} vers {updated, unchanged}
   - DELETE /api/blocks/{id}/members?userIds=1,2 vers {updated, unchanged}
+  - POST .../preview, .../promotions/{promotionId}/preview et GET .../removal-preview vers
+    l'aperçu des prérequis {prerequisitesToAdd, dependentsToRemove, affectedUsers}
+    (les ajouts et retraits acceptent cascade=true pour appliquer cet aperçu)
   - GET /api/blocks/{id}/correctors vers List<BlockCorrectorResponse> (ADMIN/MANAGER)
   - POST /api/blocks/{id}/correctors/transfer vers le nombre d'exercices transférés
 
@@ -22,6 +25,8 @@
 
 import http from './http'
 import {buildPageParams, DEFAULT_PAGE_SIZE, normalizePage} from '@/utils/pagination.js'
+
+/** @typedef {import('@/composables/usePrerequisiteCascade').AssignmentPlan} AssignmentPlan */
 
 export const blockService = {
     /**
@@ -118,19 +123,22 @@ export const blockService = {
 
     /**
      * Ajoute des comptes au bloc. Un compte déjà membre est ignoré.
+     * @param {boolean} cascade true pour ajouter aussi les prérequis manquants
      * @returns {Promise<{updated: number, unchanged: number}>}
      */
-    async addMembers(id, userIds) {
-        const envelope = await http.post(`/blocks/${id}/members`, {userIds})
+    async addMembers(id, userIds, cascade = false) {
+        const envelope = await http.post(`/blocks/${id}/members`, {userIds}, {params: {cascade}})
         return envelope.data
     },
 
     /**
      * Ajoute au bloc tous les apprenants d'une promotion.
+     * @param {boolean} cascade true pour ajouter aussi les prérequis manquants
      * @returns {Promise<{updated: number, unchanged: number}>}
      */
-    async addPromotion(id, promotionId) {
-        const envelope = await http.post(`/blocks/${id}/members/promotions/${promotionId}`)
+    async addPromotion(id, promotionId, cascade = false) {
+        const envelope = await http.post(`/blocks/${id}/members/promotions/${promotionId}`, null,
+            {params: {cascade}})
         return envelope.data
     },
 
@@ -138,10 +146,40 @@ export const blockService = {
      * Retire des comptes du bloc.
      * Les identifiants sont joints par des virgules : axios écrirait sinon userIds[]=1,
      * que Spring ne sait pas lire.
+     * @param {boolean} cascade true pour retirer aussi les blocs qui en dépendent
      * @returns {Promise<{updated: number, unchanged: number}>}
      */
-    async removeMembers(id, userIds) {
-        const envelope = await http.delete(`/blocks/${id}/members`, {params: {userIds: userIds.join(',')}})
+    async removeMembers(id, userIds, cascade = false) {
+        const envelope = await http.delete(`/blocks/${id}/members`,
+            {params: {userIds: userIds.join(','), cascade}})
+        return envelope.data
+    },
+
+    /**
+     * Aperçu d'un ajout de comptes : prérequis qui manqueraient. Ne modifie rien.
+     * @returns {Promise<AssignmentPlan>}
+     */
+    async previewAddMembers(id, userIds) {
+        const envelope = await http.post(`/blocks/${id}/members/preview`, {userIds})
+        return envelope.data
+    },
+
+    /**
+     * Aperçu de l'ajout d'une promotion. Ne modifie rien.
+     * @returns {Promise<AssignmentPlan>}
+     */
+    async previewAddPromotion(id, promotionId) {
+        const envelope = await http.post(`/blocks/${id}/members/promotions/${promotionId}/preview`)
+        return envelope.data
+    },
+
+    /**
+     * Aperçu d'un retrait de comptes : blocs qui deviendraient inatteignables. Ne modifie rien.
+     * @returns {Promise<AssignmentPlan>}
+     */
+    async previewRemoveMembers(id, userIds) {
+        const envelope = await http.get(`/blocks/${id}/members/removal-preview`,
+            {params: {userIds: userIds.join(',')}})
         return envelope.data
     },
 
