@@ -3,6 +3,8 @@
 // score). Chaque carte mène au passage du quiz. GET /api/users/me/quizzes.
 import {onMounted, ref} from 'vue'
 import {useAsyncTask} from '@/composables/useAsyncTask'
+import {useLockReasons} from '@/composables/useLockReasons'
+import {QUIZ_LOCK_TEXT} from '@/utils/lockReasons'
 import {quizService} from '@/services/quizService'
 import Icon from '@/components/Icon.vue'
 import StatusChip from '@/components/StatusChip.vue'
@@ -21,10 +23,15 @@ function statusChip(quiz) {
   return {label: 'À faire', variant: 'neutral', icon: 'radio_button_unchecked'}
 }
 
+const lockReasons = useLockReasons()
+
 function load() {
   return run(async () => {
     const page = await quizService.getMyQuizzes()
     quizzes.value = page.items
+    if (quizzes.value.some((item) => item.locked)) {
+      await lockReasons.load()
+    }
   })
 }
 
@@ -73,15 +80,15 @@ onMounted(load)
       <!-- Quiz d'un module verrouillé -->
       <div
         v-else
-        class="bg-surface rounded-2xl shadow-[var(--shadow-card)] p-5 flex items-center gap-4 opacity-60 cursor-not-allowed"
-        title="Module verrouillé : terminez d'abord ses prérequis"
+        class="bg-surface rounded-2xl shadow-[var(--shadow-card)] p-5 flex items-center gap-4 opacity-70 cursor-not-allowed"
       >
         <div class="w-11 h-11 rounded-xl bg-surface-tint flex items-center justify-center text-muted shrink-0">
           <Icon name="lock" :size="22"/>
         </div>
         <div class="flex-1 min-w-0">
           <span class="text-[15px] font-medium text-ink block truncate">{{ quiz.name }}</span>
-          <span class="text-[13px] text-muted">{{ quiz.moduleName }}</span>
+          <span class="text-[13px] text-muted block">{{ quiz.moduleName }}</span>
+          <span class="text-[13px] text-ink-soft">{{ lockReasons.moduleText(quiz.moduleId, quiz.blockId, QUIZ_LOCK_TEXT) }}</span>
         </div>
         <span class="text-[13px] text-muted flex items-center gap-1 shrink-0">
           <Icon name="lock" :size="16"/> Verrouillé

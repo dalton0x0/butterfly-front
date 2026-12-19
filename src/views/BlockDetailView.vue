@@ -7,6 +7,7 @@ import {computed, onMounted, ref} from 'vue'
 import {useRoute} from 'vue-router'
 import {blockService} from '@/services/blockService'
 import {progressService} from '@/services/progressService'
+import {useLockReasons} from '@/composables/useLockReasons'
 import Icon from '@/components/Icon.vue'
 import ProgressRing from '@/components/ProgressRing.vue'
 import StatusChip from '@/components/StatusChip.vue'
@@ -27,6 +28,7 @@ const sortedModules = computed(() =>
 
 // Au moins un module verrouillé : l'explication du verrou est alors affichée.
 const hasLockedModule = computed(() => sortedModules.value.some((module) => module.locked))
+const lockReasons = useLockReasons()
 
 // Compteurs de l'en-tête dérivés des modules du bloc.
 const totals = computed(() => {
@@ -60,6 +62,9 @@ async function load() {
     summary.value = block.value.informational
       ? null
       : await progressService.getBlockSummary(id).catch(() => null)
+    if (block.value.locked || block.value.modules?.some((module) => module.locked)) {
+      await lockReasons.load()
+    }
   } catch (err) {
     error.value = err.message || 'Impossible de charger le bloc.'
   } finally {
@@ -101,6 +106,13 @@ onMounted(load)
         <ProgressRing :value="percent" :size="96"/>
       </div>
     </div>
+
+    <!-- Bloc verrouillé : ce qui reste à terminer, avant la liste des modules. -->
+    <p v-if="block.locked"
+       class="text-[14px] text-ink bg-surface-tint rounded-[10px] px-4 py-3 mb-6 flex items-start gap-2">
+      <Icon name="lock" :size="18" class="shrink-0 mt-px text-ink-soft"/>
+      <span>{{ lockReasons.blockText(block.id) }}</span>
+    </p>
 
     <!-- Modules -->
     <h2 class="text-[22px] font-semibold text-navy mb-4">Modules</h2>
@@ -150,8 +162,9 @@ onMounted(load)
 
         <!-- Pied : action ou verrou -->
         <div class="flex justify-end pt-1">
-          <span v-if="moduleState(module) === 'locked'" class="text-[13px] text-muted flex items-center gap-1">
-            <Icon name="lock" :size="16"/> Verrouillé
+          <span v-if="moduleState(module) === 'locked'" class="text-[13px] text-ink-soft flex items-start gap-1.5 w-full">
+            <Icon name="lock" :size="16" class="shrink-0 mt-px"/>
+            <span>{{ lockReasons.moduleText(module.id, block.id) }}</span>
           </span>
           <span v-else-if="moduleState(module) === 'open'"
                 class="h-9 px-4 rounded-[10px] bg-primary text-white text-sm font-semibold flex items-center">

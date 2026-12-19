@@ -4,6 +4,8 @@
 // NOT_STARTED) avec leur statut. On filtre par statut côté client.
 import {computed, onMounted, ref} from 'vue'
 import {useAsyncTask} from '@/composables/useAsyncTask'
+import {useLockReasons} from '@/composables/useLockReasons'
+import {EXERCISE_LOCK_TEXT} from '@/utils/lockReasons'
 import {exerciseService} from '@/services/exerciseService'
 import Icon from '@/components/Icon.vue'
 import StatusChip from '@/components/StatusChip.vue'
@@ -29,10 +31,15 @@ const filtered = computed(() => {
   return exercises.value.filter((e) => e.status === filter.value)
 })
 
+const lockReasons = useLockReasons()
+
 function load() {
   return run(async () => {
     const page = await exerciseService.getMyExercises()
     exercises.value = page.items
+    if (exercises.value.some((item) => item.locked)) {
+      await lockReasons.load()
+    }
   })
 }
 
@@ -84,15 +91,15 @@ onMounted(load)
       <!-- Exercice d'un module verrouillé -->
       <div
         v-else
-        class="bg-surface rounded-2xl shadow-[var(--shadow-card)] p-5 flex items-center gap-4 opacity-60 cursor-not-allowed"
-        title="Module verrouillé : terminez d'abord ses prérequis"
+        class="bg-surface rounded-2xl shadow-[var(--shadow-card)] p-5 flex items-center gap-4 opacity-70 cursor-not-allowed"
       >
         <div class="w-11 h-11 rounded-xl bg-surface-tint flex items-center justify-center text-muted shrink-0">
           <Icon name="lock" :size="22"/>
         </div>
         <div class="flex-1 min-w-0">
           <span class="text-[15px] font-medium text-ink block truncate">{{ e.name }}</span>
-          <span class="text-[13px] text-muted">{{ e.moduleName }}</span>
+          <span class="text-[13px] text-muted block">{{ e.moduleName }}</span>
+          <span class="text-[13px] text-ink-soft">{{ lockReasons.moduleText(e.moduleId, e.blockId, EXERCISE_LOCK_TEXT) }}</span>
         </div>
         <span class="text-[13px] text-muted flex items-center gap-1 shrink-0">
           <Icon name="lock" :size="16"/> Verrouillé

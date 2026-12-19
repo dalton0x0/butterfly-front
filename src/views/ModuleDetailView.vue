@@ -6,6 +6,8 @@
 // l'en-tête est dérivée de ces éléments réels.
 import {computed, onMounted, ref} from 'vue'
 import {useAsyncTask} from '@/composables/useAsyncTask'
+import {useLockReasons} from '@/composables/useLockReasons'
+import {EXERCISE_LOCK_TEXT, QUIZ_LOCK_TEXT} from '@/utils/lockReasons'
 import {useRoute} from 'vue-router'
 import {moduleService} from '@/services/moduleService'
 import Icon from '@/components/Icon.vue'
@@ -83,9 +85,23 @@ function itemChip(item) {
   return item.completed ? {label: 'Terminé', variant: 'success'} : {label: 'À commencer', variant: 'neutral'}
 }
 
+const lockReasons = useLockReasons()
+
+// Texte du verrou d'un contenu. Dans un module verrouillé, tout l'est pour la même
+// raison, affichée dans l'en-tête. Sinon, seuls l'exercice et le quiz ont un verrou propre.
+function itemLockText(item) {
+  if (module.value?.locked) {
+    return 'Module verrouillé'
+  }
+  return item._type === CONTENT_TYPES.QUIZ ? QUIZ_LOCK_TEXT : EXERCISE_LOCK_TEXT
+}
+
 function load() {
   return run(async () => {
     module.value = await moduleService.getModule(Number(route.params.id))
+    if (module.value.locked) {
+      await lockReasons.load()
+    }
   })
 }
 
@@ -117,6 +133,11 @@ onMounted(load)
       </div>
       <!-- Un contenu informatif se lit sans être suivi : pas de progression. -->
       <ProgressBar v-if="!informational" :value="derived.percent" show-label/>
+      <p v-if="module.locked"
+         class="mt-4 text-[14px] text-ink bg-surface-tint rounded-[10px] px-4 py-3 flex items-start gap-2">
+        <Icon name="lock" :size="18" class="shrink-0 mt-px text-ink-soft"/>
+        <span>{{ lockReasons.moduleText(module.id, module.blockId) }}</span>
+      </p>
     </div>
 
     <!-- Onglets -->
@@ -153,7 +174,9 @@ onMounted(load)
         </div>
         <div class="flex-1 min-w-0">
           <span class="text-[15px] block truncate" :class="item.completed ? 'text-muted' : 'text-ink'">{{ item.name }}</span>
-          <span class="text-[12px] text-muted">{{ contentKindLabel(item) }}</span>
+          <span class="text-[12px] text-muted">
+            {{ item.locked ? `${contentKindLabel(item)} · ${itemLockText(item)}` : contentKindLabel(item) }}
+          </span>
         </div>
         <StatusChip
           v-if="item.locked"
@@ -207,7 +230,10 @@ onMounted(load)
         <div class="w-9 h-9 rounded-full bg-surface-tint flex items-center justify-center text-primary shrink-0">
           <Icon :name="e.locked ? 'lock' : 'terminal'" :size="18"/>
         </div>
-        <span class="flex-1 text-[15px] text-ink">{{ e.name }}</span>
+        <div class="flex-1 min-w-0">
+          <span class="text-[15px] text-ink block truncate">{{ e.name }}</span>
+          <span v-if="e.locked" class="text-[12px] text-muted">{{ itemLockText({_type: CONTENT_TYPES.EXERCISE}) }}</span>
+        </div>
         <StatusChip
           v-if="e.locked"
           label="Verrouillé"
@@ -231,7 +257,7 @@ onMounted(load)
         </div>
         <div class="flex-1">
           <span class="text-[15px] text-ink block">{{ quiz.name }}</span>
-          <span class="text-[13px] text-muted">Terminez d'abord tous les cours du module</span>
+          <span class="text-[13px] text-muted">{{ itemLockText({_type: CONTENT_TYPES.QUIZ}) }}</span>
         </div>
         <StatusChip label="Verrouillé" variant="neutral"/>
       </div>
