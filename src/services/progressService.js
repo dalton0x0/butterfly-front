@@ -3,6 +3,7 @@
 
   Correspondance avec le back :
   - GET /api/users/me/blocks vers List<BlockProgressSummaryResponse>
+  - GET /api/users/me/lock-reasons vers les prérequis manquants des blocs et modules verrouillés
   - GET /api/progress/blocks/{id}/summary vers BlockProgressSummaryResponse
   - GET /api/progress/xp vers Page<XpTransactionResponse> { id, source, sourceId, amount, earnedAt }
 
@@ -21,6 +22,19 @@ export const progressService = {
      */
     async getMyBlocks() {
         const envelope = await http.get('/users/me/blocks')
+        return envelope.data
+    },
+
+    /**
+     * Raisons des verrous de l'utilisateur connecté : seuls les éléments verrouillés y figurent.
+     * Un module verrouillé seulement par son bloc n'apparaît pas : la raison est celle du bloc.
+     * @returns {Promise<{
+     *   blocks: {blockId: number, missingBlocks: {id: number, name: string, completedModules: number, totalModules: number}[]}[],
+     *   modules: {moduleId: number, missingModules: {id: number, name: string}[]}[]
+     * }>}
+     */
+    async getLockReasons() {
+        const envelope = await http.get('/users/me/lock-reasons')
         return envelope.data
     },
 
