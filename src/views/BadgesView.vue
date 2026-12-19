@@ -1,5 +1,7 @@
 <script setup>
 // Page des badges : grille de médaillons et pop-up de détail.
+// Chaque carte montre déjà la condition d'obtention (description du badge) et la
+// progression : le clic ajoute le niveau, la récompense en XP et la date.
 // GET /api/badges/me/progress renvoie tous les badges avec, pour l'utilisateur,
 // l'état (obtenu ou non), la valeur courante, la cible et le pourcentage.
 import {computed, onMounted, ref} from 'vue'
@@ -81,6 +83,14 @@ onMounted(load)
     </span>
   </div>
 
+  <p class="text-[14px] text-ink-soft mb-5 flex items-start gap-1.5">
+    <Icon name="info" :size="18" class="shrink-0 mt-px text-primary"/>
+    <span>
+      Chaque badge indique comment l'obtenir et où vous en êtes. Cliquez sur un badge pour voir
+      son niveau, sa récompense en XP et sa date d'obtention.
+    </span>
+  </p>
+
   <div v-if="loading" class="text-[15px] text-muted py-10 text-center">Chargement des badges...</div>
   <div v-else-if="error" class="text-[15px] text-danger bg-danger/8 rounded-[10px] px-4 py-3">{{ error }}</div>
 
@@ -126,6 +136,7 @@ onMounted(load)
           </span>
         </div>
         <span class="text-[15px] font-semibold text-ink mt-1">{{ item.badge.name }}</span>
+        <span class="text-[13px] text-ink-soft line-clamp-2">{{ item.badge.description }}</span>
 
         <template v-if="item.earned">
           <span class="text-[12px] px-2 py-0.5 rounded-full"
@@ -138,6 +149,9 @@ onMounted(load)
           <ProgressBar :value="item.percent || 0"/>
           <span class="text-[12px] text-muted">{{ item.currentValue }}/{{ item.targetValue }}</span>
         </template>
+        <span class="mt-auto pt-1 text-[12px] font-semibold text-primary inline-flex items-center gap-0.5">
+          Voir le détail <Icon name="chevron_right" :size="16"/>
+        </span>
       </button>
     </div>
   </template>
