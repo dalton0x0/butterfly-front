@@ -173,10 +173,22 @@ export const userService = {
     },
 
     /**
-     * Remplace la liste des blocs assignés à un utilisateur (ADMIN).
+     * Remplace la liste des blocs assignés à un utilisateur (ADMIN, MANAGER).
+     * @param {boolean} cascade true pour ajouter les prérequis manquants et retirer les
+     * blocs devenus inatteignables. Sans cascade, le serveur refuse une telle demande (409).
      */
-    async assignBlocks(userId, blockIds) {
-        const envelope = await http.put(`/users/${userId}/blocks`, {blockIds})
+    async assignBlocks(userId, blockIds, cascade = false) {
+        const envelope = await http.put(`/users/${userId}/blocks`, {blockIds}, {params: {cascade}})
+        return envelope.data
+    },
+
+    /**
+     * Aperçu d'une assignation : prérequis à ajouter et blocs à retirer en plus. Ne modifie rien.
+     * @returns {Promise<{prerequisitesToAdd: {id: number, name: string}[],
+     *   dependentsToRemove: {id: number, name: string}[], affectedUsers: number}>}
+     */
+    async previewBlocks(userId, blockIds) {
+        const envelope = await http.post(`/users/${userId}/blocks/preview`, {blockIds})
         return envelope.data
     },
 

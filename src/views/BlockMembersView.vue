@@ -8,6 +8,7 @@
 import {computed, onMounted, ref} from 'vue'
 import {useRoute} from 'vue-router'
 import {useAsyncTask} from '@/composables/useAsyncTask'
+import {usePrerequisiteCascade} from '@/composables/usePrerequisiteCascade'
 import {blockService} from '@/services/blockService'
 import {promotionService} from '@/services/promotionService'
 import BlockCorrectorsCard from '@/components/BlockCorrectorsCard.vue'
@@ -15,6 +16,7 @@ import BlockMemberList from '@/components/BlockMemberList.vue'
 import Breadcrumb from '@/components/Breadcrumb.vue'
 import Icon from '@/components/Icon.vue'
 import Modal from '@/components/Modal.vue'
+import PrerequisiteCascadeModal from '@/components/PrerequisiteCascadeModal.vue'
 
 const route = useRoute()
 const blockId = Number(route.params.id)
@@ -57,6 +59,15 @@ function summary({updated, unchanged}, done, already) {
   return parts.join(', ') + '.'
 }
 
+const cascade = usePrerequisiteCascade()
+
+const ADDED_NOTE = 'Les blocs prérequis ont été ajoutés aussi.'
+const REMOVED_NOTE = 'Les blocs qui en dépendaient ont été retirés aussi.'
+
+function cascadeNote(withCascade, note) {
+  return withCascade ? ` ${note}` : ''
+}
+
 async function act(action, describe) {
   busy.value = true
   success.value = ''
@@ -78,14 +89,34 @@ async function act(action, describe) {
   }
 }
 
+/**
+ * Lance une opération après l'aperçu des prérequis. Si des blocs doivent suivre, la
+ * fenêtre de confirmation s'ouvre et l'opération attend la réponse.
+ */
+async function actWithPrerequisites(preview, apply) {
+  actionError.value = ''
+  busy.value = true
+  try {
+    await cascade.run(preview, apply)
+  } catch (err) {
+    actionError.value = err.message || "L'opération a échoué."
+  } finally {
+    busy.value = false
+  }
+}
+
 function addMembers(userIds) {
-  return act(() => blockService.addMembers(blockId, userIds),
-    (result) => summary(result, 'ajouté', 'déjà présent'))
+  return actWithPrerequisites(
+    () => blockService.previewAddMembers(blockId, userIds),
+    (withCascade) => act(() => blockService.addMembers(blockId, userIds, withCascade),
+      (result) => summary(result, 'ajouté', 'déjà présent') + cascadeNote(withCascade, ADDED_NOTE)))
 }
 
 function removeMembers(userIds) {
-  return act(() => blockService.removeMembers(blockId, userIds),
-    (result) => summary(result, 'retiré', 'déjà absent'))
+  return actWithPrerequisites(
+    () => blockService.previewRemoveMembers(blockId, userIds),
+    (withCascade) => act(() => blockService.removeMembers(blockId, userIds, withCascade),
+      (result) => summary(result, 'retiré', 'déjà absent') + cascadeNote(withCascade, REMOVED_NOTE)))
 }
 
 async function confirmAddPromotion() {
@@ -94,8 +125,11 @@ async function confirmAddPromotion() {
   if (!promotion) {
     return
   }
-  await act(() => blockService.addPromotion(blockId, promotion.id),
-    (result) => `Promotion « ${promotion.name} » : ` + summary(result, 'ajouté', 'déjà présent'))
+  await actWithPrerequisites(
+    () => blockService.previewAddPromotion(blockId, promotion.id),
+    (withCascade) => act(() => blockService.addPromotion(blockId, promotion.id, withCascade),
+      (result) => `Promotion « ${promotion.name} » : ` + summary(result, 'ajouté', 'déjà présent')
+        + cascadeNote(withCascade, ADDED_NOTE)))
 }
 
 const fetchMembers = (page, filters) => blockService.getMembers(blockId, filters, {page})
@@ -203,5 +237,11 @@ onMounted(() => run(async () => {
         </div>
       </div>
     </Modal>
+
+    <PrerequisiteCascadeModal v-if="cascade.pending.value"
+                              :plan="cascade.pending.value.plan"
+                              show-affected-users
+                              @confirm="cascade.confirm()"
+                              @close="cascade.cancel()"/>
   </template>
 </template>

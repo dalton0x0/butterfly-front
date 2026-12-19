@@ -9,11 +9,13 @@ import {blockService} from '@/services/blockService'
 import {useAuthStore} from '@/stores/auth'
 import {useAsyncTask} from '@/composables/useAsyncTask'
 import {useDebouncedRef} from '@/composables/useDebouncedRef'
+import {usePrerequisiteCascade} from '@/composables/usePrerequisiteCascade'
 import Breadcrumb from '@/components/Breadcrumb.vue'
 import Icon from '@/components/Icon.vue'
 import Avatar from '@/components/Avatar.vue'
 import StatusChip from '@/components/StatusChip.vue'
 import Modal from '@/components/Modal.vue'
+import PrerequisiteCascadeModal from '@/components/PrerequisiteCascadeModal.vue'
 
 const route = useRoute()
 const auth = useAuthStore()
@@ -36,6 +38,7 @@ const identity = reactive({firstName: '', lastName: '', email: ''})
 const selectedRole = ref(ROLES.USER)
 const selectedPromotionId = ref('')
 const selectedBlockIds = ref([])
+const blockCascade = usePrerequisiteCascade()
 
 // Indicateurs de sauvegarde par section
 const savingIdentity = ref(false)
@@ -230,8 +233,20 @@ function toggleBlock(blockId) {
   selectedBlockIds.value = [...set]
 }
 
-function saveBlocks() {
-  run(savingBlocks, () => userService.assignBlocks(userId.value, selectedBlockIds.value), 'Blocs assignés mis à jour.')
+async function saveBlocks() {
+  const blockIds = selectedBlockIds.value
+  error.value = ''
+  savingBlocks.value = true
+  try {
+    await blockCascade.run(
+      () => userService.previewBlocks(userId.value, blockIds),
+      (withCascade) => run(savingBlocks, () => userService.assignBlocks(userId.value, blockIds, withCascade),
+        withCascade ? 'Blocs assignés mis à jour, prérequis compris.' : 'Blocs assignés mis à jour.'))
+  } catch (err) {
+    error.value = err.message || "L'opération a échoué."
+  } finally {
+    savingBlocks.value = false
+  }
 }
 
 onMounted(load)
@@ -467,6 +482,11 @@ onMounted(load)
         </button>
       </div>
     </div>
+
+    <PrerequisiteCascadeModal v-if="blockCascade.pending.value"
+                              :plan="blockCascade.pending.value.plan"
+                              @confirm="blockCascade.confirm()"
+                              @close="blockCascade.cancel()"/>
 
     <!-- Confirmation du transfert de propriété : l'action ne se défait que par le nouveau propriétaire -->
     <Modal v-if="showTransfer" @close="showTransfer = false">
