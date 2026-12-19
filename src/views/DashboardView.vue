@@ -7,6 +7,7 @@
 // rangées de deux cartes de même largeur.
 import {computed, onMounted, ref} from 'vue'
 import {useAsyncTask} from '@/composables/useAsyncTask'
+import {useLockReasons} from '@/composables/useLockReasons'
 import {formatDate} from '@/utils/date'
 import {buildRecentActivity} from '@/utils/activity'
 import {useAuthStore} from '@/stores/auth'
@@ -49,9 +50,14 @@ const kpis = computed(() => [
 // Activité récente : on fusionne les trois flux de l'overview.
 const recentActivity = computed(() => buildRecentActivity(overview.value, 6))
 
+const lockReasons = useLockReasons()
+
 function load() {
   return run(async () => {
     dashboard.value = await dashboardService.getDashboard()
+    if (shownBlocks.value.some((block) => block.locked)) {
+      await lockReasons.load()
+    }
   })
 }
 
@@ -114,7 +120,8 @@ onMounted(load)
               <Icon name="lock" :size="13"/> Verrouillé
             </span>
           </div>
-          <p class="text-[13px] text-ink-soft mb-2">{{ block.completedCourses }}/{{ block.totalCourses }} cours
+          <p v-if="block.locked" class="text-[13px] text-ink-soft mb-2">{{ lockReasons.blockText(block.blockId) }}</p>
+          <p v-else class="text-[13px] text-ink-soft mb-2">{{ block.completedCourses }}/{{ block.totalCourses }} cours
             terminés</p>
           <ProgressBar :value="Math.round(block.overallPercent || 0)" show-label/>
         </div>

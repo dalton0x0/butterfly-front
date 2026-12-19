@@ -2,9 +2,10 @@
 // Catalogue des blocs : cartes avec cover et progression.
 // Les blocs viennent de GET /api/blocks, la progression de chaque bloc vient
 // de GET /api/users/me/blocks (fusionnée par blockId). Le statut affiché est
-// dérivé du pourcentage de progression (pas de verrouillage au niveau bloc).
+// dérivé du pourcentage de progression. Un bloc verrouillé affiche ce qui reste à terminer.
 import {computed, onMounted, ref} from 'vue'
 import {useAsyncTask} from '@/composables/useAsyncTask'
+import {useLockReasons} from '@/composables/useLockReasons'
 import {blockService} from '@/services/blockService'
 import {progressService} from '@/services/progressService'
 import Icon from '@/components/Icon.vue'
@@ -16,6 +17,7 @@ import Breadcrumb from '@/components/Breadcrumb.vue'
 
 const {loading, error, run} = useAsyncTask('Impossible de charger les blocs.', {loadingFromStart: true})
 const blocks = ref([])
+const lockReasons = useLockReasons()
 
 // Statut dérivé de la progression : terminé, en cours, ou à commencer.
 function blockStatus(block) {
@@ -95,6 +97,9 @@ function load() {
       ...block,
       summary: summaryByBlockId.get(block.id) || null
     }))
+    if (blocks.value.some((block) => block.locked)) {
+      await lockReasons.load()
+    }
   })
 }
 
@@ -151,6 +156,10 @@ onMounted(load)
       <div class="p-5 flex flex-col gap-3 flex-1">
         <h3 class="text-[17px] font-semibold text-navy">{{ block.name }}</h3>
         <p class="text-[13px] text-ink-soft line-clamp-2 flex-1">{{ block.description }}</p>
+        <p v-if="block.locked" class="text-[13px] text-ink-soft bg-surface-tint rounded-[10px] px-3 py-2 flex gap-1.5">
+          <Icon name="lock" :size="16" class="shrink-0 mt-px"/>
+          <span>{{ lockReasons.blockText(block.id) }}</span>
+        </p>
 
         <div v-if="block.summary" class="flex items-center gap-3 text-[13px] text-ink-soft">
           <span class="flex items-center gap-1"><Icon name="menu_book" :size="16"/> {{ block.summary.totalCourses }} cours</span>
