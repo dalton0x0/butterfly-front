@@ -77,6 +77,7 @@ import settingsIcon from '@material-symbols/svg-400/outlined/settings.svg?raw'
 import leftPanelCloseIcon from '@material-symbols/svg-400/outlined/left_panel_close.svg?raw'
 import leftPanelOpenIcon from '@material-symbols/svg-400/outlined/left_panel_open.svg?raw'
 import menuBookIcon from '@material-symbols/svg-400/outlined/menu_book.svg?raw'
+import hourglassTopIcon from '@material-symbols/svg-400/outlined/hourglass_top.svg?raw'
 import militaryTechIcon from '@material-symbols/svg-400/outlined/military_tech.svg?raw'
 import personIcon from '@material-symbols/svg-400/outlined/person.svg?raw'
 import personAddIcon from '@material-symbols/svg-400/outlined/person_add.svg?raw'
@@ -178,6 +179,7 @@ export const ICONS = {
     link: linkIcon,
     local_fire_department: localFireDepartmentIcon,
     lock: lockIcon,
+    hourglass_top: hourglassTopIcon,
     lock_reset: lockResetIcon,
     login: loginIcon,
     logout: logoutIcon,

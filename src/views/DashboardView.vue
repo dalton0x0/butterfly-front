@@ -2,6 +2,7 @@
 // Tableau de bord apprenant : en-tête, KPIs, blocs assignés, activité récente,
 // derniers gains d'XP et derniers badges. Tout vient d'un seul appel :
 // GET /api/users/me/dashboard, sauf l'historique d'XP chargé par sa carte.
+// La carte « Continuer » mène au prochain contenu, en un clic depuis l'accueil.
 //
 // La mise en page suit celle des autres rôles : un en-tête, quatre indicateurs, puis des
 // rangées de deux cartes de même largeur.
@@ -19,6 +20,7 @@ import ProgressBar from '@/components/ProgressBar.vue'
 import BlockCover from '@/components/BlockCover.vue'
 import XpHistoryCard from '@/components/XpHistoryCard.vue'
 import KpiCard from '@/components/KpiCard.vue'
+import ContinueCard from '@/components/ContinueCard.vue'
 import DashboardSection from '@/components/DashboardSection.vue'
 
 // Le tableau de bord donne un aperçu : la liste complète des blocs a sa propre page.
@@ -81,6 +83,8 @@ onMounted(load)
         <Icon name="local_fire_department" :size="18"/> Série : {{ streak.currentStreak ?? 0 }} jours
       </span>
     </div>
+
+    <ContinueCard :step="dashboard?.nextStep" class="mb-8"/>
 
     <!-- Indicateurs -->
     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-8">
