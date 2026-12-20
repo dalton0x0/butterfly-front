@@ -2,7 +2,11 @@
 // Espace admin : gestion des utilisateurs. Liste réelle (actifs ou supprimés),
 // recherche, filtres rôle et statut, et actions de cycle de vie (activer/désactiver,
 // supprimer logiquement, restaurer).
-import {computed, onMounted, ref} from 'vue'
+// Le rôle, le statut et la corbeille sont dans l'adresse (utils/userFilters) : la barre
+// latérale ouvre la liste filtrée, et Retour ou un rechargement gardent les filtres.
+import {computed, onMounted, ref, watch} from 'vue'
+import {useRoute, useRouter} from 'vue-router'
+import {filtersFromQuery, queryFromFilters, sameQuery} from '@/utils/userFilters'
 import {canManageAccount, manageableRoles, roleChip} from '@/utils/roles'
 import {formatDate} from '@/utils/date'
 import {userService} from '@/services/userService'
@@ -16,13 +20,32 @@ import Modal from '@/components/Modal.vue'
 import Pagination from '@/components/Pagination.vue'
 
 const auth = useAuthStore()
+const route = useRoute()
+const router = useRouter()
 
 const message = ref('')
 
-const showDeleted = ref(false)
+const initialFilters = filtersFromQuery(route.query)
+const showDeleted = ref(initialFilters.deleted)
 const search = ref('')
-const roleFilter = ref('ALL')
-const statusFilter = ref('ALL')
+const roleFilter = ref(initialFilters.role)
+const statusFilter = ref(initialFilters.status)
+
+// Adresse vers filtres : un lien de la barre latérale change l'adresse sans recréer la page.
+watch(() => route.query, (query) => {
+  const next = filtersFromQuery(query)
+  roleFilter.value = next.role
+  statusFilter.value = next.status
+  showDeleted.value = next.deleted
+})
+
+// Filtres vers adresse : replace et non push, pour ne pas empiler un historique par filtre.
+watch([roleFilter, statusFilter, showDeleted], ([role, status, deleted]) => {
+  const query = queryFromFilters({role, status, deleted})
+  if (!sameQuery(query, route.query)) {
+    router.replace({query})
+  }
+})
 
 // La saisie déclenche une requête serveur : on attend que la frappe se stabilise.
 const debouncedSearch = useDebouncedRef(search)
