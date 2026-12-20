@@ -1,5 +1,6 @@
 <script setup>
-// Navbar horizontale, identique sur toutes les pages (sauf authentification).
+// Barre du haut, identique sur toutes les pages (sauf authentification) : logo, recherche
+// et menu du compte. La navigation est dans la barre latérale (AppSidebar).
 import {computed, ref} from 'vue'
 import {useRouter} from 'vue-router'
 import {useAuthStore} from '@/stores/auth'
@@ -7,7 +8,8 @@ import Icon from './Icon.vue'
 import LogoIcon from './LogoIcon.vue'
 import Avatar from './Avatar.vue'
 import GlobalSearch from './GlobalSearch.vue'
-import config from "@/utils/config.js";
+import config from '@/utils/config.js'
+import {useSidebar} from '@/composables/useSidebar'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -22,48 +24,8 @@ const homeLink = computed(() => {
   return '/'
 })
 
-const menuOpen = ref(false)
 const userMenuOpen = ref(false)
-
-const links = computed(() => {
-  if (auth.isAdmin) {
-    return [
-      {label: 'Tableau de bord', to: '/admin', icon: 'dashboard'},
-      {label: 'Utilisateurs', to: '/admin/utilisateurs', icon: 'group'},
-      {label: 'Promotions', to: '/admin/promotions', icon: 'school'},
-      {label: 'Contenus', to: '/admin/contenus', icon: 'category'},
-      {label: 'Corrections', to: '/formateur/corrections', icon: 'rate_review'},
-      {label: 'Badges', to: '/admin/badges', icon: 'military_tech'}
-    ]
-  }
-  // Gestionnaire : l'administration sans les réglages de gamification. Il suit les
-  // apprenants depuis Utilisateurs (aperçu et progression) comme l'administrateur.
-  // Il corrige seulement si l'administrateur lui a ouvert ce droit.
-  if (auth.isManager) {
-    return [
-      {label: 'Tableau de bord', to: '/admin', icon: 'dashboard'},
-      {label: 'Utilisateurs', to: '/admin/utilisateurs', icon: 'group'},
-      {label: 'Promotions', to: '/admin/promotions', icon: 'school'},
-      {label: 'Contenus', to: '/admin/contenus', icon: 'category'},
-      ...(auth.canReview ? [{label: 'Corrections', to: '/formateur/corrections', icon: 'rate_review'}] : [])
-    ]
-  }
-  if (auth.isTeacher) {
-    return [
-      {label: 'Tableau de bord', to: '/formateur', icon: 'dashboard'},
-      {label: 'Contenus', to: '/formateur/contenus', icon: 'category'},
-      {label: 'Corrections', to: '/formateur/corrections', icon: 'rate_review'},
-      {label: 'Apprenants', to: '/formateur/apprenants', icon: 'group'}
-    ]
-  }
-  return [
-    {label: 'Tableau de bord', to: '/', icon: 'dashboard'},
-    {label: 'Mes blocs', to: '/blocs', icon: 'view_module'},
-    {label: 'Mes exercices', to: '/exercices', icon: 'terminal'},
-    {label: 'Mes quiz', to: '/quiz', icon: 'quiz'},
-    {label: 'Mes badges', to: '/badges', icon: 'military_tech'}
-  ]
-})
+const {mobileOpen, toggleMobile} = useSidebar()
 
 async function logout() {
   userMenuOpen.value = false
@@ -75,24 +37,18 @@ async function logout() {
 <template>
   <header class="fixed top-0 left-0 w-full z-50 bg-primary-dark shadow-sm h-16">
     <!-- relative : repère du champ de recherche, qui s'ouvre par-dessus la barre -->
-    <div class="relative flex items-center justify-between px-6 max-w-[1200px] mx-auto w-full h-full">
-      <RouterLink :to="homeLink" class="flex items-center gap-2 text-white font-bold text-[17px] tracking-tight">
-        <LogoIcon/>
-        {{ config.appName }}
-      </RouterLink>
-
-      <!-- Liens (desktop) -->
-      <nav class="hidden md:flex items-center gap-6 h-full" aria-label="Navigation principale">
-        <RouterLink
-          v-for="link in links"
-          :key="link.to"
-          :to="link.to"
-          class="nav-link text-white/80 hover:text-white text-sm h-full flex items-center gap-1.5 transition-colors"
-        >
-          <Icon :name="link.icon" :size="20"/>
-          {{ link.label }}
+    <div class="relative flex items-center justify-between px-4 md:px-6 w-full h-full">
+      <div class="flex items-center gap-2">
+        <!-- Tiroir de navigation (petit écran) -->
+        <button class="md:hidden text-white p-2 -ml-2" :aria-label="mobileOpen ? 'Fermer le menu' : 'Ouvrir le menu'"
+                :aria-expanded="mobileOpen" @click="toggleMobile">
+          <Icon :name="mobileOpen ? 'close' : 'menu'"/>
+        </button>
+        <RouterLink :to="homeLink" class="flex items-center gap-2 text-white font-bold text-[17px] tracking-tight">
+          <LogoIcon/>
+          {{ config.appName }}
         </RouterLink>
-      </nav>
+      </div>
 
       <!-- Actions à droite -->
       <div class="flex items-center gap-2">
@@ -148,28 +104,8 @@ async function logout() {
             </div>
           </transition>
         </div>
-
-        <!-- Bouton menu mobile -->
-        <button class="md:hidden text-white p-2" aria-label="Menu" @click="menuOpen = !menuOpen">
-          <Icon :name="menuOpen ? 'close' : 'menu'"/>
-        </button>
       </div>
     </div>
-
-    <!-- Menu mobile déroulant -->
-    <nav v-if="menuOpen" class="md:hidden bg-primary-dark border-t border-white/10 px-6 py-3 flex flex-col gap-1"
-         aria-label="Navigation principale">
-      <RouterLink
-        v-for="link in links"
-        :key="link.to"
-        :to="link.to"
-        class="nav-link text-white/80 hover:text-white text-sm py-2 flex items-center gap-2"
-        @click="menuOpen = false"
-      >
-        <Icon :name="link.icon" :size="20"/>
-        {{ link.label }}
-      </RouterLink>
-    </nav>
   </header>
 
   <!-- Couche transparente : ferme les menus au clic extérieur -->

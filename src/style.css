@@ -156,13 +156,6 @@ select:disabled {
     }
 }
 
-/* Lien de navigation actif géré par Vue Router */
-.nav-link.router-link-active {
-    color: var(--color-accent);
-    border-bottom: 2px solid var(--color-accent);
-    padding-top: 2px;
-}
-
 /* Respect de la préference de mouvement réduit */
 @media (prefers-reduced-motion: reduce) {
     * {
