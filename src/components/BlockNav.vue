@@ -7,12 +7,16 @@
 //
 // Le contenu d'un module se recharge à chaque page et quand la progression change :
 // terminer un cours peut déverrouiller l'exercice suivant.
+//
+// Un module verrouillé n'est pas chargé, le serveur le refuserait : son dépli affiche
+// le motif du verrou, comme sur la page du bloc.
 import {computed, ref, watch} from 'vue'
 import {useRoute} from 'vue-router'
 import {blockService} from '@/services/blockService'
 import {moduleService} from '@/services/moduleService'
 import {progressService} from '@/services/progressService'
 import {useLearningContext} from '@/composables/useLearningContext'
+import {useLockReasons} from '@/composables/useLockReasons'
 import {buildModuleSequence, contentRoute} from '@/utils/moduleSequence'
 import {countDone, itemState, moduleState} from '@/utils/blockNavigation'
 import Icon from './Icon.vue'
@@ -25,6 +29,10 @@ const percent = ref(null)
 // Détail des modules déjà chargés, par identifiant : {sequence, blockId}.
 const details = ref({})
 const expanded = ref(new Set())
+// Modules dont le chargement a échoué : on propose de réessayer.
+const failed = ref(new Set())
+const lockReasons = useLockReasons()
+let lockReasonsLoaded = false
 
 const blockId = computed(() => context.blockId.value ?? details.value[context.moduleId.value]?.blockId ?? null)
 
@@ -41,12 +49,31 @@ const TONE_CLASS = {
   muted: 'text-muted'
 }
 
+function setFailed(id, value) {
+  const next = new Set(failed.value)
+  if (value) {
+    next.add(id)
+  } else {
+    next.delete(id)
+  }
+  failed.value = next
+}
+
 async function loadModule(id) {
+  setFailed(id, false)
   try {
     const module = await moduleService.getModule(id)
     details.value = {...details.value, [id]: {sequence: buildModuleSequence(module), blockId: module.blockId}}
   } catch {
-    // Sans détail, le module reste dépliable : un nouvel essai aura lieu au prochain clic.
+    setFailed(id, true)
+  }
+}
+
+// Les motifs ne sont demandés qu'au premier module verrouillé déplié.
+function showLockReason() {
+  if (!lockReasonsLoaded) {
+    lockReasonsLoaded = true
+    lockReasons.load()
   }
 }
 
@@ -91,7 +118,9 @@ function toggle(module) {
     next.delete(module.id)
   } else {
     next.add(module.id)
-    if (!details.value[module.id]) {
+    if (moduleState(module) === 'locked') {
+      showLockReason()
+    } else if (!details.value[module.id]) {
       loadModule(module.id)
     }
   }
@@ -142,11 +171,20 @@ function isCurrent(item) {
         </button>
 
         <ul v-if="expanded.has(module.id)" class="ml-[17px] pl-2 border-l border-line flex flex-col gap-0.5 mb-1">
-          <li v-if="!details[module.id]" class="px-2 h-8 flex items-center text-[13px] text-muted">Chargement...</li>
+          <li v-if="moduleState(module) === 'locked'" class="px-2 py-1.5 text-[13px] text-muted leading-snug">
+            {{ lockReasons.moduleText(module.id, block.id) }}
+          </li>
+          <li v-else-if="failed.has(module.id)" class="px-2 py-1.5 text-[13px] text-muted leading-snug">
+            Impossible de charger ce module.
+            <button type="button" class="text-primary font-semibold hover:underline" @click="loadModule(module.id)">
+              Réessayer
+            </button>
+          </li>
+          <li v-else-if="!details[module.id]" class="px-2 h-8 flex items-center text-[13px] text-muted">Chargement...</li>
           <li v-else-if="details[module.id].sequence.length === 0" class="px-2 h-8 flex items-center text-[13px] text-muted">
             Aucun contenu.
           </li>
-          <li v-for="item in details[module.id]?.sequence ?? []" :key="`${item._type}-${item.id}`">
+          <li v-for="item in moduleState(module) === 'locked' ? [] : details[module.id]?.sequence ?? []" :key="`${item._type}-${item.id}`">
             <span v-if="item.locked" class="flex items-center gap-2 px-2 h-8 text-[13px] text-muted cursor-not-allowed"
                   :title="itemState(item).label">
               <Icon name="lock" :size="16" class="shrink-0"/>
