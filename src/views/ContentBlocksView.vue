@@ -5,6 +5,7 @@
 // Un bloc informatif (règlement, livret d'accueil) est visible par tous les comptes et
 // n'a pas de progression. Seuls l'administrateur et le gestionnaire le gèrent.
 import {computed, onMounted, reactive, ref} from 'vue'
+import {useRoute} from 'vue-router'
 import {useAsyncTask} from '@/composables/useAsyncTask'
 import {blockService} from '@/services/blockService'
 import {settingsService} from '@/services/settingsService'
@@ -32,6 +33,18 @@ const canManageBlocks = computed(() => auth.hasGlobalScope || !blockManagementRe
 const manageableBlocks = computed(() =>
   auth.hasGlobalScope ? blocks.value : blocks.value.filter((b) => !b.informational)
 )
+
+// Administration : la barre latérale sépare les blocs pédagogiques (?type=pedagogiques)
+// des blocs informatifs (?type=informatifs). Sans paramètre, tous les blocs s'affichent.
+const route = useRoute()
+const BLOCK_KINDS = {
+  pedagogiques: {title: 'Blocs pédagogiques', empty: 'Aucun bloc pédagogique.', informational: false},
+  informatifs: {title: 'Blocs informatifs', empty: 'Aucun bloc informatif.', informational: true}
+}
+const kind = computed(() => (auth.hasGlobalScope ? BLOCK_KINDS[route.query.type] : undefined))
+const shownBlocks = computed(() => kind.value
+  ? manageableBlocks.value.filter((b) => Boolean(b.informational) === kind.value.informational)
+  : manageableBlocks.value)
 
 // Formulaire (création / modification)
 const showForm = ref(false)
@@ -105,7 +118,8 @@ function openCreate() {
   form.name = ''
   form.description = ''
   form.cover = ''
-  form.informational = false
+  // Depuis la liste des blocs informatifs, un nouveau bloc l'est par défaut.
+  form.informational = Boolean(kind.value?.informational)
   wasInformational.value = false
   pendingCover.value = null
   formError.value = ''
@@ -266,7 +280,7 @@ onMounted(load)
 
 <template>
   <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
-    <h1 class="text-[30px] font-semibold text-navy">Contenus - Mes blocs</h1>
+    <h1 class="text-[30px] font-semibold text-navy">{{ kind?.title ?? 'Contenus - Mes blocs' }}</h1>
     <button
       v-if="canManageBlocks"
       class="h-10 px-5 rounded-[10px] bg-primary text-white text-sm font-semibold flex items-center gap-2 hover:opacity-90 transition-opacity self-start"
@@ -284,7 +298,10 @@ onMounted(load)
 
   <div v-if="loading" class="text-[15px] text-muted py-10 text-center">Chargement des blocs...</div>
   <div v-else-if="error" class="text-[15px] text-danger bg-danger/8 rounded-[10px] px-4 py-3">{{ error }}</div>
-  <div v-else-if="manageableBlocks.length === 0" class="text-[15px] text-muted py-10 text-center">
+  <div v-else-if="kind && shownBlocks.length === 0" class="text-[15px] text-muted py-10 text-center">
+    {{ kind.empty }}
+  </div>
+  <div v-else-if="shownBlocks.length === 0" class="text-[15px] text-muted py-10 text-center">
     {{ canManageBlocks
       ? 'Aucun bloc assigné. Créez un bloc ou demandez à un administrateur de vous en assigner un.'
       : 'Aucun bloc assigné. Demandez à un administrateur de vous en assigner un.' }}
@@ -292,7 +309,7 @@ onMounted(load)
 
   <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
     <div
-      v-for="block in manageableBlocks"
+      v-for="block in shownBlocks"
       :key="block.id"
       class="bg-surface rounded-2xl shadow-[var(--shadow-card)] overflow-hidden flex flex-col"
     >
