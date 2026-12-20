@@ -10,6 +10,7 @@ import {filtersFromQuery, queryFromFilters, sameQuery} from '@/utils/userFilters
 import {canManageAccount, manageableRoles, roleChip} from '@/utils/roles'
 import {formatDate} from '@/utils/date'
 import {userService} from '@/services/userService'
+import {promotionService} from '@/services/promotionService'
 import {useAuthStore} from '@/stores/auth'
 import {usePagedList} from '@/composables/usePagedList'
 import {useDebouncedRef} from '@/composables/useDebouncedRef'
@@ -30,6 +31,11 @@ const showDeleted = ref(initialFilters.deleted)
 const search = ref('')
 const roleFilter = ref(initialFilters.role)
 const statusFilter = ref(initialFilters.status)
+// Filtres sans liste déroulante : ils arrivent par la barre latérale (une promotion) ou
+// par le tableau de bord (à relancer). Une pastille les affiche et permet de les retirer.
+const promotionFilter = ref(initialFilters.promotionId)
+const inactiveFilter = ref(initialFilters.inactive)
+const promotionName = ref('')
 
 // Adresse vers filtres : un lien de la barre latérale change l'adresse sans recréer la page.
 watch(() => route.query, (query) => {
@@ -37,15 +43,31 @@ watch(() => route.query, (query) => {
   roleFilter.value = next.role
   statusFilter.value = next.status
   showDeleted.value = next.deleted
+  promotionFilter.value = next.promotionId
+  inactiveFilter.value = next.inactive
 })
 
 // Filtres vers adresse : replace et non push, pour ne pas empiler un historique par filtre.
-watch([roleFilter, statusFilter, showDeleted], ([role, status, deleted]) => {
-  const query = queryFromFilters({role, status, deleted})
-  if (!sameQuery(query, route.query)) {
-    router.replace({query})
+watch([roleFilter, statusFilter, showDeleted, promotionFilter, inactiveFilter],
+  ([role, status, deleted, promotionId, inactive]) => {
+    const query = queryFromFilters({role, status, deleted, promotionId, inactive})
+    if (!sameQuery(query, route.query)) {
+      router.replace({query})
+    }
+  })
+
+// Nom de la promotion filtrée, pour la pastille. Sans nom, la pastille reste utilisable.
+watch(promotionFilter, async (id) => {
+  promotionName.value = ''
+  if (!id) {
+    return
   }
-})
+  try {
+    promotionName.value = (await promotionService.getPromotion(id)).name
+  } catch {
+    promotionName.value = ''
+  }
+}, {immediate: true})
 
 // La saisie déclenche une requête serveur : on attend que la frappe se stabilise.
 const debouncedSearch = useDebouncedRef(search)
@@ -85,14 +107,16 @@ const filters = computed(() => ({
   role: roleFilter.value === 'ALL' ? undefined : roleFilter.value,
   enabled: showDeleted.value || statusFilter.value === 'ALL'
     ? undefined
-    : statusFilter.value === 'ACTIVE'
+    : statusFilter.value === 'ACTIVE',
+  promotionId: showDeleted.value ? undefined : promotionFilter.value || undefined,
+  inactive: showDeleted.value ? undefined : inactiveFilter.value || undefined
 }))
 
 const {items: rows, page, totalPages, totalElements, loading, error, load, goToPage, refresh} = usePagedList(
-  ({page: current, deleted, search: term, role, enabled}) =>
+  ({page: current, deleted, search: term, role, enabled, promotionId, inactive}) =>
     deleted
       ? userService.getDeletedUsers({page: current, search: term, role})
-      : userService.getUsers({page: current, search: term, role, enabled}),
+      : userService.getUsers({page: current, search: term, role, enabled, promotionId, inactive}),
   {filters: () => filters.value, errorMessage: 'Impossible de charger les utilisateurs.'}
 )
 
@@ -101,6 +125,7 @@ const {items: rows, page, totalPages, totalElements, loading, error, load, goToP
 // filtre était simplement trop restrictif.
 const hasActiveFilter = computed(() =>
   Boolean(filters.value.search) || filters.value.role !== undefined || filters.value.enabled !== undefined
+  || Boolean(filters.value.promotionId) || Boolean(filters.value.inactive)
 )
 
 // Le filtre ne propose que les rôles visibles : un gestionnaire ne voit ni
@@ -111,12 +136,15 @@ const roleOptions = computed(() => manageableRoles(auth.role))
 // frappe, sans attendre le délai de la recherche.
 const hasFilterInput = computed(() =>
   search.value !== '' || roleFilter.value !== 'ALL' || statusFilter.value !== 'ALL'
+  || Boolean(promotionFilter.value) || inactiveFilter.value
 )
 
 function resetFilters() {
   search.value = ''
   roleFilter.value = 'ALL'
   statusFilter.value = 'ALL'
+  promotionFilter.value = null
+  inactiveFilter.value = false
 }
 
 function flashMessage(text) {
@@ -136,6 +164,8 @@ function switchView(deleted) {
   }
   showDeleted.value = deleted
   statusFilter.value = 'ALL'
+  promotionFilter.value = null
+  inactiveFilter.value = false
 }
 
 async function toggleEnabled(user) {
@@ -254,6 +284,26 @@ onMounted(load)
       <Icon name="close" :size="18"/>
       Réinitialiser
     </button>
+  </div>
+
+  <!-- Filtres venus de la barre latérale ou du tableau de bord -->
+  <div v-if="!showDeleted && (promotionFilter || inactiveFilter)" class="flex flex-wrap gap-2 -mt-3 mb-5">
+    <span v-if="promotionFilter"
+          class="inline-flex items-center gap-1 h-8 pl-3 pr-1 rounded-full bg-surface-tint text-primary text-[13px] font-medium">
+      Promotion : {{ promotionName || `n°${promotionFilter}` }}
+      <button type="button" class="w-6 h-6 rounded-full flex items-center justify-center hover:bg-accent/20"
+              aria-label="Retirer le filtre de promotion" @click="promotionFilter = null">
+        <Icon name="close" :size="16"/>
+      </button>
+    </span>
+    <span v-if="inactiveFilter"
+          class="inline-flex items-center gap-1 h-8 pl-3 pr-1 rounded-full bg-surface-tint text-primary text-[13px] font-medium">
+      À relancer
+      <button type="button" class="w-6 h-6 rounded-full flex items-center justify-center hover:bg-accent/20"
+              aria-label="Retirer le filtre à relancer" @click="inactiveFilter = false">
+        <Icon name="close" :size="16"/>
+      </button>
+    </span>
   </div>
 
   <div v-if="loading" class="text-[15px] text-muted py-10 text-center">Chargement des utilisateurs...</div>
