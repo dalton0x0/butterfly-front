@@ -30,6 +30,8 @@ const html = computed(() => renderMarkdown(props.source))
 .md-content :deep(h2),
 .md-content :deep(h3),
 .md-content :deep(h4) {
+  /* Le défilement vers un titre (sommaire) s'arrête sous la barre du haut, fixe. */
+  scroll-margin-top: 88px;
   color: var(--color-navy);
   font-weight: 600;
   line-height: 1.3;

@@ -12,7 +12,10 @@ import Breadcrumb from '@/components/Breadcrumb.vue'
 import Icon from '@/components/Icon.vue'
 import MarkdownContent from '@/components/MarkdownContent.vue'
 import ContentNavigation from '@/components/ContentNavigation.vue'
+import PageOutline from '@/components/PageOutline.vue'
+import {useSidebar} from '@/composables/useSidebar'
 import {useModuleNavigation} from '@/composables/useModuleNavigation'
+import {useLearningContext} from '@/composables/useLearningContext'
 import {CONTENT_TYPES} from '@/utils/moduleSequence'
 import {resolveVideoSource} from '@/utils/media'
 
@@ -25,6 +28,10 @@ const completed = ref(false)
 const completing = ref(false)
 const completeError = ref('')
 const navigation = useModuleNavigation(CONTENT_TYPES.COURSE)
+const learningContext = useLearningContext()
+const {readingMode, toggleReadingMode} = useSidebar()
+// Élément du contenu rendu, lu par le sommaire « Sur cette page ».
+const contentRoot = ref(null)
 
 // Seul un USER possède une progression de cours. Un cours informatif se lit sans être suivi.
 const canComplete = computed(() => auth.role === ROLES.USER && !course.value?.informational)
@@ -49,6 +56,7 @@ async function markCompleted() {
     completed.value = true
     // Terminer ce cours peut déverrouiller l'élément suivant.
     navigation.load(course.value.moduleId, course.value.id)
+    learningContext.progressChanged()
   } catch (err) {
     completeError.value = err.message || 'Impossible de marquer le cours comme terminé.'
   } finally {
@@ -60,6 +68,7 @@ function load() {
   return run(async () => {
     course.value = await courseService.getCourse(Number(route.params.id))
     completed.value = Boolean(course.value.completed)
+    learningContext.showContent(CONTENT_TYPES.COURSE, course.value.id, course.value.moduleId)
     // Non attendu : la navigation s'affiche dès qu'elle est prête sans retarder le cours.
     navigation.load(course.value.moduleId, course.value.id)
   })
@@ -72,74 +81,97 @@ onMounted(load)
   <div v-if="loading" class="text-[15px] text-muted py-10 text-center">Chargement du cours...</div>
   <div v-else-if="error" class="text-[15px] text-danger bg-danger/8 rounded-[10px] px-4 py-3">{{ error }}</div>
 
-  <div v-else-if="course" class="max-w-[1000px] mx-auto">
-    <Breadcrumb :items="breadcrumb"/>
+  <!-- Sur grand écran, le sommaire occupe une colonne à droite, sauf en mode lecture. -->
+  <div v-else-if="course" class="mx-auto"
+       :class="readingMode ? 'max-w-[1000px]' : 'max-w-[1240px] xl:grid xl:grid-cols-[minmax(0,1fr)_220px] xl:gap-8'">
+    <div class="min-w-0">
+      <Breadcrumb :items="breadcrumb"/>
 
-    <article class="bg-surface rounded-2xl shadow-[var(--shadow-card)] overflow-hidden">
-      <!-- En-tête -->
-      <header class="px-8 pt-10 pb-6 border-b border-line">
-        <h1 class="text-[30px] font-semibold text-navy mb-3">{{ course.name }}</h1>
-        <p v-if="course.description" class="text-ink-soft">{{ course.description }}</p>
-      </header>
+      <article class="bg-surface rounded-2xl shadow-[var(--shadow-card)] overflow-hidden">
+        <!-- En-tête -->
+        <header class="px-8 pt-10 pb-6 border-b border-line">
+          <div class="flex items-start justify-between gap-4">
+            <h1 class="text-[30px] font-semibold text-navy mb-3">{{ course.name }}</h1>
+            <button
+              type="button"
+              class="h-9 px-3 rounded-[10px] text-[13px] font-semibold text-primary inline-flex items-center gap-1.5 hover:bg-surface-tint transition-colors shrink-0"
+              :aria-pressed="readingMode"
+              @click="toggleReadingMode"
+            >
+              <Icon :name="readingMode ? 'close' : 'chrome_reader_mode'" :size="18"/>
+              {{ readingMode ? 'Quitter le mode lecture' : 'Mode lecture' }}
+            </button>
+          </div>
+          <p v-if="course.description" class="text-ink-soft">{{ course.description }}</p>
+        </header>
 
-      <!-- Corps -->
-      <div class="px-8 py-8 text-ink-soft leading-relaxed">
-        <!-- Vidéo en tête du cours (lien embarqué ou fichier téléversé) -->
-        <div v-if="videoSource" class="aspect-video w-full rounded-xl overflow-hidden mb-8 bg-black">
-          <!-- La bordure est retirée par la classe utilitaire border-0 et non par l'attribut
-               frameborder, supprimé en HTML5 : la présentation relève de la feuille de style. -->
-          <iframe
-            v-if="videoSource.type === 'iframe'"
-            :src="videoSource.src"
-            class="w-full h-full border-0"
-            title="Vidéo du cours"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowfullscreen
-          ></iframe>
-          <video v-else :src="videoSource.src" controls class="w-full h-full"></video>
+        <!-- Corps -->
+        <div class="px-8 py-8 text-ink-soft leading-relaxed">
+          <!-- Vidéo en tête du cours (lien embarqué ou fichier téléversé) -->
+          <div v-if="videoSource" class="aspect-video w-full rounded-xl overflow-hidden mb-8 bg-black">
+            <!-- La bordure est retirée par la classe utilitaire border-0 et non par l'attribut
+                 frameborder, supprimé en HTML5 : la présentation relève de la feuille de style. -->
+            <iframe
+              v-if="videoSource.type === 'iframe'"
+              :src="videoSource.src"
+              class="w-full h-full border-0"
+              title="Vidéo du cours"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowfullscreen
+            ></iframe>
+            <video v-else :src="videoSource.src" controls class="w-full h-full"></video>
+          </div>
+
+          <!-- Contenu rédigé en Markdown, rendu formaté pour l'apprenant -->
+          <div ref="contentRoot">
+            <MarkdownContent :source="course.content"/>
+          </div>
         </div>
 
-        <!-- Contenu rédigé en Markdown, rendu formaté pour l'apprenant -->
-        <MarkdownContent :source="course.content"/>
-      </div>
-
-      <!-- Barre d'actions -->
-      <div class="bg-surface-tint px-6 py-4 flex items-center justify-between gap-4 flex-wrap">
-        <RouterLink
-          v-if="course.moduleId"
-          :to="`/modules/${course.moduleId}`"
-          class="h-10 px-4 rounded-[10px] bg-white border border-input text-primary text-sm font-semibold flex items-center gap-2 hover:bg-background transition-colors"
-        >
-          <Icon name="arrow_back" :size="18"/>
-          Retour au module
-        </RouterLink>
-        <span v-else></span>
-
-        <div class="flex items-center gap-3">
-          <span v-if="completeError" class="text-[13px] text-danger">{{ completeError }}</span>
-          <span
-            v-if="completed"
-            class="h-10 px-4 rounded-[10px] bg-success/10 text-success text-sm font-semibold flex items-center gap-2"
+        <!-- Barre d'actions -->
+        <div class="bg-surface-tint px-6 py-4 flex items-center justify-between gap-4 flex-wrap">
+          <RouterLink
+            v-if="course.moduleId"
+            :to="`/modules/${course.moduleId}`"
+            class="h-10 px-4 rounded-[10px] bg-white border border-input text-primary text-sm font-semibold flex items-center gap-2 hover:bg-background transition-colors"
           >
-            <Icon name="check_circle" :size="18"/> Terminé
-          </span>
-          <button
-            v-else-if="canComplete"
-            :disabled="completing"
-            class="h-10 px-5 rounded-[10px] bg-primary text-white text-sm font-semibold flex items-center gap-2 hover:opacity-90 transition-opacity disabled:opacity-60 disabled:cursor-not-allowed"
-            @click="markCompleted"
-          >
-            <Icon name="check" :size="18"/>
-            {{ completing ? 'Validation...' : 'Marquer comme terminé' }}
-          </button>
+            <Icon name="arrow_back" :size="18"/>
+            Retour au module
+          </RouterLink>
+          <span v-else></span>
+
+          <div class="flex items-center gap-3">
+            <span v-if="completeError" class="text-[13px] text-danger">{{ completeError }}</span>
+            <span
+              v-if="completed"
+              class="h-10 px-4 rounded-[10px] bg-success/10 text-success text-sm font-semibold flex items-center gap-2"
+            >
+              <Icon name="check_circle" :size="18"/> Terminé
+            </span>
+            <button
+              v-else-if="canComplete"
+              :disabled="completing"
+              class="h-10 px-5 rounded-[10px] bg-primary text-white text-sm font-semibold flex items-center gap-2 hover:opacity-90 transition-opacity disabled:opacity-60 disabled:cursor-not-allowed"
+              @click="markCompleted"
+            >
+              <Icon name="check" :size="18"/>
+              {{ completing ? 'Validation...' : 'Marquer comme terminé' }}
+            </button>
+          </div>
         </div>
-      </div>
-    </article>
+      </article>
 
-    <ContentNavigation
-      :previous="navigation.previous.value"
-      :next="navigation.next.value"
-      :module-id="course.moduleId"
-    />
+      <ContentNavigation
+        :previous="navigation.previous.value"
+        :next="navigation.next.value"
+        :module-id="course.moduleId"
+      />
+    </div>
+
+    <aside v-if="!readingMode" class="hidden xl:block">
+      <div class="sticky top-24 pt-10">
+        <PageOutline :root="contentRoot" :content-key="course.id"/>
+      </div>
+    </aside>
   </div>
 </template>

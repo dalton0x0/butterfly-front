@@ -72,6 +72,7 @@ import loginIcon from '@material-symbols/svg-400/outlined/login.svg?raw'
 import logoutIcon from '@material-symbols/svg-400/outlined/logout.svg?raw'
 import mailIcon from '@material-symbols/svg-400/outlined/mail.svg?raw'
 import menuIcon from '@material-symbols/svg-400/outlined/menu.svg?raw'
+import chromeReaderModeIcon from '@material-symbols/svg-400/outlined/chrome_reader_mode.svg?raw'
 import settingsIcon from '@material-symbols/svg-400/outlined/settings.svg?raw'
 import leftPanelCloseIcon from '@material-symbols/svg-400/outlined/left_panel_close.svg?raw'
 import leftPanelOpenIcon from '@material-symbols/svg-400/outlined/left_panel_open.svg?raw'
@@ -182,6 +183,7 @@ export const ICONS = {
     logout: logoutIcon,
     mail: mailIcon,
     menu: menuIcon,
+    chrome_reader_mode: chromeReaderModeIcon,
     left_panel_close: leftPanelCloseIcon,
     left_panel_open: leftPanelOpenIcon,
     menu_book: menuBookIcon,
