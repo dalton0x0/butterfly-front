@@ -7,26 +7,50 @@
 import {ROLES} from '@/utils/roles'
 
 /**
- * @typedef {{label: string, to: string, icon?: string}} NavLink
- * @typedef {{label: string, icon: string, to?: string, match?: string[], children?: NavLink[]}} NavItem
+ * @typedef {{label: string, to: string, icon?: string, count?: number}} NavLink
+ * @typedef {{label: string, icon: string, to?: string, count?: number, match?: string[], children?: NavLink[]}} NavItem
  * match : autres préfixes d'adresse qui rendent l'entrée active (ses sous-pages).
+ * count : nombre affiché à droite du libellé, absent tant qu'il n'est pas connu.
+ *
+ * @typedef {{learners?: number, teachers?: number, managers?: number, admins?: number,
+ *   disabled?: number, deleted?: number, pending?: number}} NavCounts
+ * @typedef {{id: number, name: string, userCount?: number}} NavPromotion
  */
 
 const USERS = '/admin/utilisateurs'
 
-function userChildren(isAdmin) {
+// Au-delà, le menu Promotions s'allongerait sans fin : le lien « Toutes les promotions »
+// mène à la page complète.
+export const MAX_SIDEBAR_PROMOTIONS = 8
+
+function userChildren(isAdmin, counts) {
     return [
-        {label: 'Apprenants', to: `${USERS}?role=${ROLES.USER}`},
-        {label: 'Formateurs', to: `${USERS}?role=${ROLES.TEACHER}`},
+        {label: 'Apprenants', to: `${USERS}?role=${ROLES.USER}`, count: counts.learners},
+        {label: 'Formateurs', to: `${USERS}?role=${ROLES.TEACHER}`, count: counts.teachers},
         // Un gestionnaire ne voit ni les administrateurs ni les autres gestionnaires.
         ...(isAdmin
             ? [
-                {label: 'Gestionnaires', to: `${USERS}?role=${ROLES.MANAGER}`},
-                {label: 'Administrateurs', to: `${USERS}?role=${ROLES.ADMIN}`}
+                {label: 'Gestionnaires', to: `${USERS}?role=${ROLES.MANAGER}`, count: counts.managers},
+                {label: 'Administrateurs', to: `${USERS}?role=${ROLES.ADMIN}`, count: counts.admins}
             ]
             : []),
-        {label: 'Désactivés', to: `${USERS}?statut=desactives`},
-        ...(isAdmin ? [{label: 'Corbeille', to: `${USERS}?vue=corbeille`}] : [])
+        {label: 'Désactivés', to: `${USERS}?statut=desactives`, count: counts.disabled},
+        ...(isAdmin ? [{label: 'Corbeille', to: `${USERS}?vue=corbeille`, count: counts.deleted}] : [])
+    ]
+}
+
+/**
+ * Promotions actives, chacune vers ses utilisateurs, puis la page de gestion complète.
+ * @param {NavPromotion[]} promotions
+ */
+function promotionChildren(promotions) {
+    return [
+        ...promotions.slice(0, MAX_SIDEBAR_PROMOTIONS).map((promotion) => ({
+            label: promotion.name,
+            to: `${USERS}?promotion=${promotion.id}`,
+            count: promotion.userCount
+        })),
+        {label: 'Toutes les promotions', to: '/admin/promotions'}
     ]
 }
 
@@ -34,24 +58,36 @@ function userChildren(isAdmin) {
  * Entrées de la barre latérale pour le compte connecté.
  *
  * @param {{isAdmin: boolean, isManager: boolean, isTeacher: boolean, canReview: boolean}} access
+ * @param {{counts?: NavCounts, promotions?: NavPromotion[]}} [data] compteurs et promotions
+ * actives, quand ils sont chargés
  * @returns {NavItem[]}
  */
-export function buildNavigation({isAdmin, isManager, isTeacher, canReview}) {
+export function buildNavigation({isAdmin, isManager, isTeacher, canReview}, {counts = {}, promotions = []} = {}) {
     if (isAdmin || isManager) {
         return [
             {label: 'Tableau de bord', to: '/admin', icon: 'dashboard'},
-            {label: 'Utilisateurs', icon: 'group', children: userChildren(isAdmin)},
-            {label: 'Promotions', to: '/admin/promotions', icon: 'school'},
-            // Les pages d'édition des contenus sont communes avec le formateur.
-            {label: 'Contenus', to: '/admin/contenus', icon: 'category', match: ['/formateur/contenus']},
-            ...(canReview ? [{label: 'Corrections', to: '/formateur/corrections', icon: 'rate_review'}] : []),
-            ...(isAdmin ? [{label: 'Badges', to: '/admin/badges', icon: 'military_tech'}] : [])
+            // Promotions avant Utilisateurs : un organisme raisonne d'abord par promotion.
+            {label: 'Promotions', icon: 'school', children: promotionChildren(promotions)},
+            {label: 'Utilisateurs', icon: 'group', children: userChildren(isAdmin, counts)},
+            {
+                label: 'Contenus', icon: 'category', children: [
+                    {label: 'Blocs pédagogiques', to: '/admin/contenus?type=pedagogiques'},
+                    {label: 'Blocs informatifs', to: '/admin/contenus?type=informatifs'}
+                ],
+                // Les pages d'édition des contenus sont communes avec le formateur.
+                match: ['/admin/contenus', '/formateur/contenus']
+            },
+            ...(canReview
+                ? [{label: 'Corrections', to: '/formateur/corrections', icon: 'rate_review', count: counts.pending}]
+                : []),
+            ...(isAdmin ? [{label: 'Badges', to: '/admin/badges', icon: 'military_tech'}] : []),
+            {label: 'Réglages', to: '/admin/reglages', icon: 'settings'}
         ]
     }
     if (isTeacher) {
         return [
             {label: 'Tableau de bord', to: '/formateur', icon: 'dashboard'},
-            {label: 'Corrections', to: '/formateur/corrections', icon: 'rate_review'},
+            {label: 'Corrections', to: '/formateur/corrections', icon: 'rate_review', count: counts.pending},
             {label: 'Contenus', to: '/formateur/contenus', icon: 'category'},
             {label: 'Apprenants', to: '/formateur/apprenants', icon: 'group'}
         ]

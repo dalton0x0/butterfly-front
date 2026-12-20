@@ -9,37 +9,53 @@ import {computed, ref, watch} from 'vue'
 import {useRoute} from 'vue-router'
 import {useAuthStore} from '@/stores/auth'
 import {useSidebar} from '@/composables/useSidebar'
+import {useNavData} from '@/composables/useNavData'
 import {buildNavigation, isLinkActive} from '@/utils/navigation'
 import Icon from './Icon.vue'
 
 const auth = useAuthStore()
 const route = useRoute()
 const {collapsed, mobileOpen, toggleCollapsed, closeMobile} = useSidebar()
+const navData = useNavData()
 
 const items = computed(() => buildNavigation({
   isAdmin: auth.isAdmin,
   isManager: auth.isManager,
   isTeacher: auth.isTeacher,
   canReview: auth.canReview
-}))
+}, {counts: navData.counts.value, promotions: navData.promotions.value}))
 
+// match : sous-pages qui rendent l'entrée active, par exemple l'édition d'un bloc pour
+// le groupe Contenus.
 function isActive(item) {
+  const matched = (item.match ?? []).some((prefix) => route.path.startsWith(prefix))
   if (item.children) {
-    return item.children.some((child) => isActive(child))
+    return matched || item.children.some((child) => isActive(child))
   }
-  return isLinkActive(item.to, route)
-    || (item.match ?? []).some((prefix) => route.path.startsWith(prefix))
+  return matched || isLinkActive(item.to, route)
 }
 
 // Groupes ouverts, par libellé. Celui de la page affichée s'ouvre à chaque navigation.
 const openGroups = ref(new Set())
 
-watch(() => route.fullPath, () => {
+function openActiveGroups() {
   items.value
     .filter((item) => item.children && isActive(item))
     .forEach((item) => openGroups.value.add(item.label))
+}
+
+watch(() => route.fullPath, () => {
+  openActiveGroups()
   closeMobile()
+  navData.refresh(auth)
 }, {immediate: true})
+
+// Les promotions arrivent après le premier affichage : le lien de la page en cours peut
+// n'exister qu'à ce moment-là.
+watch(items, openActiveGroups)
+
+// Un autre compte dans le même onglet : ses propres compteurs, sans attendre la minute.
+watch(() => auth.user?.id, () => navData.refresh(auth, {force: true}))
 
 function toggleGroup(label) {
   const next = new Set(openGroups.value)
@@ -103,11 +119,12 @@ const linkClass = (active) => active
               v-for="child in item.children"
               :key="child.to"
               :to="child.to"
-              class="px-3 h-9 flex items-center rounded-[10px] text-[14px] transition-colors"
+              class="px-3 h-9 flex items-center gap-2 rounded-[10px] text-[14px] transition-colors"
               :class="linkClass(isActive(child))"
               :aria-current="isActive(child) ? 'page' : undefined"
             >
-              {{ child.label }}
+              <span class="flex-1 truncate">{{ child.label }}</span>
+              <span v-if="child.count != null" class="text-[12px] text-muted tabular-nums">{{ child.count }}</span>
             </RouterLink>
           </div>
         </template>
@@ -122,7 +139,14 @@ const linkClass = (active) => active
           :aria-current="isActive(item) ? 'page' : undefined"
         >
           <Icon :name="item.icon" :size="20" class="shrink-0"/>
-          <span v-if="showLabels">{{ item.label }}</span>
+          <template v-if="showLabels">
+            <span class="flex-1">{{ item.label }}</span>
+            <!-- Pastille seulement s'il y a quelque chose à faire : un zéro n'apprend rien. -->
+            <span v-if="item.count > 0"
+                  class="min-w-5 h-5 px-1.5 rounded-full bg-primary text-white text-[11px] font-semibold flex items-center justify-center tabular-nums">
+              {{ item.count }}
+            </span>
+          </template>
           <span v-else class="sr-only">{{ item.label }}</span>
         </RouterLink>
       </template>

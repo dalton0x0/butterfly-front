@@ -26,7 +26,7 @@ describe('buildNavigation', () => {
         const items = buildNavigation({...none, isAdmin: true, canReview: true})
 
         expect(labels(items)).toEqual(
-            ['Tableau de bord', 'Utilisateurs', 'Promotions', 'Contenus', 'Corrections', 'Badges'])
+            ['Tableau de bord', 'Promotions', 'Utilisateurs', 'Contenus', 'Corrections', 'Badges', 'Réglages'])
         expect(usersChildren(items)).toEqual(
             ['Apprenants', 'Formateurs', 'Gestionnaires', 'Administrateurs', 'Désactivés', 'Corbeille'])
     })
@@ -34,8 +34,34 @@ describe('buildNavigation', () => {
     it('cache au gestionnaire les comptes qu’il ne voit pas et les corrections non ouvertes', () => {
         const items = buildNavigation({...none, isManager: true})
 
-        expect(labels(items)).toEqual(['Tableau de bord', 'Utilisateurs', 'Promotions', 'Contenus'])
+        expect(labels(items)).toEqual(['Tableau de bord', 'Promotions', 'Utilisateurs', 'Contenus', 'Réglages'])
         expect(usersChildren(items)).toEqual(['Apprenants', 'Formateurs', 'Désactivés'])
+    })
+
+    it("sépare les blocs pédagogiques et informatifs pour l'administration", () => {
+        const contents = buildNavigation({...none, isManager: true}).find((item) => item.label === 'Contenus')
+
+        expect(labels(contents.children)).toEqual(['Blocs pédagogiques', 'Blocs informatifs'])
+        expect(contents.match).toEqual(['/admin/contenus', '/formateur/contenus'])
+    })
+
+    it('affiche les compteurs reçus', () => {
+        const items = buildNavigation({...none, isAdmin: true, canReview: true},
+            {counts: {learners: 42, pending: 3}})
+        const users = items.find((item) => item.label === 'Utilisateurs')
+
+        expect(users.children[0]).toMatchObject({label: 'Apprenants', count: 42})
+        expect(items.find((item) => item.label === 'Corrections').count).toBe(3)
+    })
+
+    it('liste les promotions actives avec un plafond, puis la page complète', () => {
+        const promotions = Array.from({length: 10}, (_, i) => ({id: i + 1, name: `P${i + 1}`, userCount: i}))
+        const group = buildNavigation({...none, isManager: true}, {promotions})
+            .find((item) => item.label === 'Promotions')
+
+        expect(group.children).toHaveLength(9)
+        expect(group.children[0]).toEqual({label: 'P1', to: '/admin/utilisateurs?promotion=1', count: 0})
+        expect(group.children.at(-1)).toEqual({label: 'Toutes les promotions', to: '/admin/promotions'})
     })
 
     it('ouvre les corrections au gestionnaire autorisé', () => {
