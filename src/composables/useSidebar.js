@@ -1,7 +1,9 @@
 // État de la barre latérale, partagé entre la barre du haut et la barre latérale.
 //
 // - collapsed : barre réduite aux icônes sur grand écran, mémorisée dans le navigateur ;
-// - mobileOpen : tiroir ouvert sur petit écran, jamais mémorisé.
+// - mobileOpen : tiroir ouvert sur petit écran, jamais mémorisé ;
+// - readingMode : mode lecture d'un cours, qui masque les barres latérales. Jamais
+//   mémorisé : il se quitte en quittant la lecture.
 // L'état vit au niveau du module : chaque composant qui appelle useSidebar() voit le même.
 import {ref, watch} from 'vue'
 
@@ -18,6 +20,7 @@ function readCollapsed() {
 
 const collapsed = ref(readCollapsed())
 const mobileOpen = ref(false)
+const readingMode = ref(false)
 
 watch(collapsed, (value) => {
     try {
@@ -31,6 +34,10 @@ export function useSidebar() {
     return {
         collapsed,
         mobileOpen,
+        readingMode,
+        toggleReadingMode: () => {
+            readingMode.value = !readingMode.value
+        },
         toggleCollapsed: () => {
             collapsed.value = !collapsed.value
         },

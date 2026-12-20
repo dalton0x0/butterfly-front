@@ -25,7 +25,7 @@ const homeLink = computed(() => {
 })
 
 const userMenuOpen = ref(false)
-const {mobileOpen, toggleMobile} = useSidebar()
+const {mobileOpen, toggleMobile, readingMode} = useSidebar()
 
 async function logout() {
   userMenuOpen.value = false
@@ -40,7 +40,8 @@ async function logout() {
     <div class="relative flex items-center justify-between px-4 md:px-6 w-full h-full">
       <div class="flex items-center gap-2">
         <!-- Tiroir de navigation (petit écran) -->
-        <button class="md:hidden text-white p-2 -ml-2" :aria-label="mobileOpen ? 'Fermer le menu' : 'Ouvrir le menu'"
+        <!-- Pas de menu en mode lecture : la barre latérale est masquée. -->
+        <button v-if="!readingMode" class="md:hidden text-white p-2 -ml-2" :aria-label="mobileOpen ? 'Fermer le menu' : 'Ouvrir le menu'"
                 :aria-expanded="mobileOpen" @click="toggleMobile">
           <Icon :name="mobileOpen ? 'close' : 'menu'"/>
         </button>
