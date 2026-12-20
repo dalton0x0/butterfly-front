@@ -72,6 +72,7 @@ import loginIcon from '@material-symbols/svg-400/outlined/login.svg?raw'
 import logoutIcon from '@material-symbols/svg-400/outlined/logout.svg?raw'
 import mailIcon from '@material-symbols/svg-400/outlined/mail.svg?raw'
 import menuIcon from '@material-symbols/svg-400/outlined/menu.svg?raw'
+import settingsIcon from '@material-symbols/svg-400/outlined/settings.svg?raw'
 import leftPanelCloseIcon from '@material-symbols/svg-400/outlined/left_panel_close.svg?raw'
 import leftPanelOpenIcon from '@material-symbols/svg-400/outlined/left_panel_open.svg?raw'
 import menuBookIcon from '@material-symbols/svg-400/outlined/menu_book.svg?raw'
@@ -202,6 +203,7 @@ export const ICONS = {
     save: saveIcon,
     schedule: scheduleIcon,
     school: schoolIcon,
+    settings: settingsIcon,
     search: searchIcon,
     shield_person: shieldPersonIcon,
     slideshow: slideshowIcon,
