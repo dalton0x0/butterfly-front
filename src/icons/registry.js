@@ -72,6 +72,8 @@ import loginIcon from '@material-symbols/svg-400/outlined/login.svg?raw'
 import logoutIcon from '@material-symbols/svg-400/outlined/logout.svg?raw'
 import mailIcon from '@material-symbols/svg-400/outlined/mail.svg?raw'
 import menuIcon from '@material-symbols/svg-400/outlined/menu.svg?raw'
+import leftPanelCloseIcon from '@material-symbols/svg-400/outlined/left_panel_close.svg?raw'
+import leftPanelOpenIcon from '@material-symbols/svg-400/outlined/left_panel_open.svg?raw'
 import menuBookIcon from '@material-symbols/svg-400/outlined/menu_book.svg?raw'
 import militaryTechIcon from '@material-symbols/svg-400/outlined/military_tech.svg?raw'
 import personIcon from '@material-symbols/svg-400/outlined/person.svg?raw'
@@ -179,6 +181,8 @@ export const ICONS = {
     logout: logoutIcon,
     mail: mailIcon,
     menu: menuIcon,
+    left_panel_close: leftPanelCloseIcon,
+    left_panel_open: leftPanelOpenIcon,
     menu_book: menuBookIcon,
     military_tech: militaryTechIcon,
     person: personIcon,
