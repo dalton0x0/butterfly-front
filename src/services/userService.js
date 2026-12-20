@@ -27,7 +27,7 @@ export const userService = {
      * @param {string} [params.role] rôle attendu
      * @param {boolean} [params.enabled] état d'activation attendu
      */
-    async getUsers({page = 0, size = DEFAULT_PAGE_SIZE, sort = 'lastName', search, role, enabled} = {}) {
+    async getUsers({page = 0, size = DEFAULT_PAGE_SIZE, sort = 'lastName', search, role, enabled, promotionId, inactive} = {}) {
         const params = buildPageParams({page, size, sort})
 
         // Les filtres absents ne sont pas transmis : envoyer search vide reviendrait à
@@ -40,6 +40,13 @@ export const userService = {
         }
         if (enabled !== undefined && enabled !== null) {
             params.enabled = enabled
+        }
+        // Filtres de l'administration : promotion et apprenants à relancer.
+        if (promotionId) {
+            params.promotionId = promotionId
+        }
+        if (inactive) {
+            params.inactive = true
         }
 
         const envelope = await http.get('/users', {params})

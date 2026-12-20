@@ -4,13 +4,20 @@ import {filtersFromQuery, queryFromFilters, sameQuery} from './userFilters.js'
 describe('filtersFromQuery', () => {
     it('lit le rôle, le statut et la corbeille', () => {
         expect(filtersFromQuery({role: 'TEACHER', statut: 'desactives'}))
-            .toEqual({role: 'TEACHER', status: 'INACTIVE', deleted: false})
-        expect(filtersFromQuery({vue: 'corbeille'})).toEqual({role: 'ALL', status: 'ALL', deleted: true})
+            .toEqual({role: 'TEACHER', status: 'INACTIVE', deleted: false, promotionId: null, inactive: false})
+        expect(filtersFromQuery({vue: 'corbeille'}))
+            .toEqual({role: 'ALL', status: 'ALL', deleted: true, promotionId: null, inactive: false})
+    })
+
+    it('lit la promotion et la relance', () => {
+        expect(filtersFromQuery({promotion: '4', relance: '1'}))
+            .toEqual({role: 'ALL', status: 'ALL', deleted: false, promotionId: 4, inactive: true})
+        expect(filtersFromQuery({promotion: 'abc'}).promotionId).toBeNull()
     })
 
     it('ignore un paramètre inconnu', () => {
         expect(filtersFromQuery({role: 'PIRATE', statut: 'peut-etre'}))
-            .toEqual({role: 'ALL', status: 'ALL', deleted: false})
+            .toEqual({role: 'ALL', status: 'ALL', deleted: false, promotionId: null, inactive: false})
     })
 
     it("n'applique pas de statut dans la corbeille", () => {
@@ -26,7 +33,7 @@ describe('queryFromFilters', () => {
     })
 
     it('fait le trajet aller-retour sans perte', () => {
-        const filters = {role: 'MANAGER', status: 'INACTIVE', deleted: false}
+        const filters = {role: 'MANAGER', status: 'INACTIVE', deleted: false, promotionId: 7, inactive: true}
         expect(filtersFromQuery(queryFromFilters(filters))).toEqual(filters)
     })
 })
