@@ -26,6 +26,7 @@ import MarkdownContent from '@/components/MarkdownContent.vue'
 import ExerciseAttachments from '@/components/ExerciseAttachments.vue'
 import ContentNavigation from '@/components/ContentNavigation.vue'
 import {useModuleNavigation} from '@/composables/useModuleNavigation'
+import {useLearningContext} from '@/composables/useLearningContext'
 import {CONTENT_TYPES} from '@/utils/moduleSequence'
 
 const route = useRoute()
@@ -36,6 +37,7 @@ const error = ref('')
 const exercise = ref(null)
 const submissions = ref([])
 const navigation = useModuleNavigation(CONTENT_TYPES.EXERCISE)
+const learningContext = useLearningContext()
 
 // Dépôt
 const content = ref('')
@@ -219,6 +221,7 @@ async function handleSubmit() {
     submitSuccess.value = 'Soumission envoyée avec succès.'
     content.value = ''
     selectedFiles.value = []
+    learningContext.progressChanged()
     await loadSubmissions()
   } catch (err) {
     submitError.value = err.message || "L'envoi de la soumission a échoué."
@@ -247,6 +250,7 @@ async function load() {
   error.value = ''
   try {
     exercise.value = await exerciseService.getExercise(Number(route.params.id))
+    learningContext.showContent(CONTENT_TYPES.EXERCISE, exercise.value.id, exercise.value.moduleId)
     // Non attendu : la navigation s'affiche dès qu'elle est prête sans retarder l'énoncé.
     navigation.load(exercise.value.moduleId, exercise.value.id)
     await loadSubmissions()
