@@ -7,6 +7,7 @@
 import {computed, onMounted, ref} from 'vue'
 import {useAsyncTask} from '@/composables/useAsyncTask'
 import {useLockReasons} from '@/composables/useLockReasons'
+import {useLearningContext} from '@/composables/useLearningContext'
 import {EXERCISE_LOCK_TEXT, QUIZ_LOCK_TEXT} from '@/utils/lockReasons'
 import {useRoute} from 'vue-router'
 import {moduleService} from '@/services/moduleService'
@@ -86,6 +87,7 @@ function itemChip(item) {
 }
 
 const lockReasons = useLockReasons()
+const learningContext = useLearningContext()
 
 // Texte du verrou d'un contenu. Dans un module verrouillé, tout l'est pour la même
 // raison, affichée dans l'en-tête. Sinon, seuls l'exercice et le quiz ont un verrou propre.
@@ -99,6 +101,7 @@ function itemLockText(item) {
 function load() {
   return run(async () => {
     module.value = await moduleService.getModule(Number(route.params.id))
+    learningContext.showModule(module.value)
     if (module.value.locked) {
       await lockReasons.load()
     }

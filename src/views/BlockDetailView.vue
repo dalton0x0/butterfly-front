@@ -8,6 +8,8 @@ import {useRoute} from 'vue-router'
 import {blockService} from '@/services/blockService'
 import {progressService} from '@/services/progressService'
 import {useLockReasons} from '@/composables/useLockReasons'
+import {useLearningContext} from '@/composables/useLearningContext'
+import {moduleState} from '@/utils/blockNavigation'
 import Icon from '@/components/Icon.vue'
 import ProgressRing from '@/components/ProgressRing.vue'
 import StatusChip from '@/components/StatusChip.vue'
@@ -29,6 +31,7 @@ const sortedModules = computed(() =>
 // Au moins un module verrouillé : l'explication du verrou est alors affichée.
 const hasLockedModule = computed(() => sortedModules.value.some((module) => module.locked))
 const lockReasons = useLockReasons()
+const learningContext = useLearningContext()
 
 // Compteurs de l'en-tête dérivés des modules du bloc.
 const totals = computed(() => {
@@ -44,19 +47,13 @@ const totals = computed(() => {
 const hasProgress = computed(() => summary.value != null)
 const percent = computed(() => Math.round(summary.value?.overallPercent ?? 0))
 
-function moduleState(module) {
-  if (module.locked) {
-    return 'locked'
-  }
-  return module.completed ? 'done' : 'open'
-}
-
 async function load() {
   loading.value = true
   error.value = ''
   const id = Number(route.params.id)
   try {
     block.value = await blockService.getBlock(id)
+    learningContext.showBlock(id)
     // Le résumé peut ne pas exister (ex : formateur) : on tolère l'absence.
     // Un bloc informatif n'a pas de progression : inutile de le demander.
     summary.value = block.value.informational

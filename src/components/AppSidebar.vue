@@ -11,7 +11,10 @@ import {useAuthStore} from '@/stores/auth'
 import {useSidebar} from '@/composables/useSidebar'
 import {useNavData} from '@/composables/useNavData'
 import {buildNavigation, isLinkActive} from '@/utils/navigation'
+import {LEARNING_ROUTE_NAMES} from '@/utils/blockNavigation'
+import {ROLES} from '@/utils/roles'
 import Icon from './Icon.vue'
+import BlockNav from './BlockNav.vue'
 
 const auth = useAuthStore()
 const route = useRoute()
@@ -70,6 +73,12 @@ function toggleGroup(label) {
 // Barre réduite sur grand écran seulement : le tiroir mobile montre toujours les libellés.
 const showLabels = computed(() => !collapsed.value || mobileOpen.value)
 
+// Apprenant dans un bloc : la barre montre la navigation du bloc. Réduite, elle garde les
+// icônes de la navigation principale, la navigation du bloc n'ayant pas de version réduite.
+const showBlockNav = computed(() =>
+  auth.role === ROLES.USER && showLabels.value && LEARNING_ROUTE_NAMES.includes(route.name)
+)
+
 const linkClass = (active) => active
   ? 'bg-surface-tint text-primary font-semibold'
   : 'text-ink-soft hover:bg-surface-hover hover:text-ink'
@@ -86,7 +95,10 @@ const linkClass = (active) => active
       collapsed ? 'md:w-[72px]' : 'md:w-60'
     ]"
   >
-    <nav class="flex-1 overflow-y-auto px-3 py-4 flex flex-col gap-1" aria-label="Navigation principale">
+    <nav v-if="showBlockNav" class="flex-1 overflow-y-auto px-3 py-4" aria-label="Navigation du bloc">
+      <BlockNav/>
+    </nav>
+    <nav v-else class="flex-1 overflow-y-auto px-3 py-4 flex flex-col gap-1" aria-label="Navigation principale">
       <template v-for="item in items" :key="item.label">
         <!-- Groupe qui se déplie -->
         <template v-if="item.children">

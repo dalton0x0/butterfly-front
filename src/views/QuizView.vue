@@ -12,6 +12,8 @@
 // qu'il annonce : il informe l'apprenant, il ne décide de rien.
 import {computed, onMounted, onUnmounted, reactive, ref} from 'vue'
 import {useAsyncTask} from '@/composables/useAsyncTask'
+import {useLearningContext} from '@/composables/useLearningContext'
+import {CONTENT_TYPES} from '@/utils/moduleSequence'
 import {onBeforeRouteLeave, useRoute} from 'vue-router'
 import {quizService} from '@/services/quizService'
 import {formatDate} from '@/utils/date'
@@ -186,10 +188,13 @@ async function sendAnswer() {
   }
 }
 
+const learningContext = useLearningContext()
+
 async function finish() {
   try {
     result.value = await quizService.finish(attemptId.value)
     unwatchUnload()
+    learningContext.progressChanged()
   } catch (err) {
     await handleAttemptError(err, 'La clôture du quiz a échoué.')
   }
@@ -340,6 +345,7 @@ function load() {
     // L'introduction ne contient aucune question : ouvrir la page ne déclenche rien,
     // le chronomètre ne part qu'au clic sur « Commencer ».
     intro.value = await quizService.getIntro(quizId)
+    learningContext.showContent(CONTENT_TYPES.QUIZ, intro.value.id, intro.value.moduleId)
   })
 }
 
