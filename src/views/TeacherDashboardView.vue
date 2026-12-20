@@ -29,11 +29,12 @@ const inactivityDays = computed(() => dashboard.value?.inactivityDays ?? 7)
 // Apprenants non affichés dans la carte, signalés par un lien vers la liste complète.
 const otherInactive = computed(() => inactiveCount.value - inactiveLearners.value.length)
 
+// Chaque carte ouvre la page qui détaille son nombre.
 const kpis = computed(() => [
-  {label: 'À corriger', value: pendingCount.value, icon: 'rate_review'},
-  {label: 'Blocs suivis', value: blocks.value.length, icon: 'category'},
+  {label: 'À corriger', value: pendingCount.value, icon: 'rate_review', to: '/formateur/corrections'},
+  {label: 'Blocs suivis', value: blocks.value.length, icon: 'category', to: '/formateur/contenus'},
   // Un nombre d'apprenants à relancer, et non d'apprenants actifs : le libellé le dit.
-  {label: 'Apprenants à relancer', value: inactiveCount.value, icon: 'bedtime'}
+  {label: 'Apprenants à relancer', value: inactiveCount.value, icon: 'bedtime', to: '/formateur/apprenants'}
 ])
 
 function fullName(person) {

@@ -19,13 +19,13 @@ import Avatar from '@/components/Avatar.vue'
 import StatusChip from '@/components/StatusChip.vue'
 import KpiCard from '@/components/KpiCard.vue'
 import DashboardSection from '@/components/DashboardSection.vue'
-import PlatformSettingsCard from '@/components/PlatformSettingsCard.vue'
 
 const auth = useAuthStore()
 
 const {loading, error, run} = useAsyncTask('Impossible de charger le tableau de bord.', {loadingFromStart: true})
 
 const dashboard = ref(null)
+const USERS = '/admin/utilisateurs'
 
 const recentLearners = computed(() => dashboard.value?.recentLearners || [])
 const oldestPending = computed(() => dashboard.value?.oldestPending || [])
@@ -38,11 +38,16 @@ const inactiveCount = computed(() => dashboard.value?.inactiveLearnerCount ?? 0)
 const otherInactive = computed(() => inactiveCount.value - inactiveLearners.value.length)
 
 // Les quatre questions du quotidien. Le reste des chiffres va dans la carte Plateforme.
+// Chaque carte ouvre la liste qui détaille son nombre. « À corriger » n'est un lien que
+// pour un compte qui peut corriger : un gestionnaire sans ce droit n'a pas la file.
 const kpis = computed(() => [
-  {label: 'Apprenants', value: dashboard.value?.learners ?? 0, icon: 'school'},
-  {label: 'Formateurs', value: dashboard.value?.teachers ?? 0, icon: 'co_present'},
-  {label: 'À corriger', value: pendingCount.value, icon: 'rate_review'},
-  {label: 'À relancer', value: inactiveCount.value, icon: 'bedtime'}
+  {label: 'Apprenants', value: dashboard.value?.learners ?? 0, icon: 'school', to: `${USERS}?role=USER`},
+  {label: 'Formateurs', value: dashboard.value?.teachers ?? 0, icon: 'co_present', to: `${USERS}?role=TEACHER`},
+  {
+    label: 'À corriger', value: pendingCount.value, icon: 'rate_review',
+    to: auth.canReview ? '/formateur/corrections' : null
+  },
+  {label: 'À relancer', value: inactiveCount.value, icon: 'bedtime', to: `${USERS}?relance=1`}
 ])
 
 // Une ligne par chiffre reçu. Un champ absent de la réponse (gestionnaire) n'a pas de ligne.
@@ -52,20 +57,17 @@ const platformRows = computed(() => {
     return []
   }
   return [
-    {label: 'Administrateurs', value: d.admins, icon: 'shield_person'},
-    {label: 'Gestionnaires', value: d.managers, icon: 'account_circle'},
-    {label: 'Blocs', value: d.blocks, icon: 'category'},
-    {label: 'Promotions actives', value: `${d.activePromotions} / ${d.promotions}`, icon: 'workspaces'},
-    {label: 'Comptes désactivés', value: d.disabledAccounts, icon: 'block'},
-    {label: 'Corbeille', value: d.deletedAccounts, icon: 'delete'}
+    {label: 'Administrateurs', value: d.admins, icon: 'shield_person', to: `${USERS}?role=ADMIN`},
+    {label: 'Gestionnaires', value: d.managers, icon: 'account_circle', to: `${USERS}?role=MANAGER`},
+    {label: 'Blocs', value: d.blocks, icon: 'category', to: '/admin/contenus'},
+    {
+      label: 'Promotions actives', value: `${d.activePromotions} / ${d.promotions}`, icon: 'workspaces',
+      to: '/admin/promotions'
+    },
+    {label: 'Comptes désactivés', value: d.disabledAccounts, icon: 'block', to: `${USERS}?statut=desactives`},
+    {label: 'Corbeille', value: d.deletedAccounts, icon: 'delete', to: `${USERS}?vue=corbeille`}
   ].filter((row) => row.value !== undefined && row.value !== null)
 })
-
-const quickLinks = [
-  {label: 'Gérer les utilisateurs', to: '/admin/utilisateurs', icon: 'group'},
-  {label: 'Gérer les promotions', to: '/admin/promotions', icon: 'workspaces'},
-  {label: 'Gérer les contenus', to: '/admin/contenus', icon: 'category'}
-]
 
 // Phrase d'accueil : ce qui demande une action aujourd'hui.
 const summary = computed(() => {
@@ -147,7 +149,7 @@ onMounted(() => run(async () => {
       <DashboardSection title="Apprenants à relancer"
                         :subtitle="`Aucune activité depuis au moins ${inactivityDays} jours`">
         <template v-if="otherInactive > 0" #action>
-          <RouterLink to="/admin/utilisateurs" class="text-primary hover:underline">
+          <RouterLink :to="`${USERS}?relance=1`" class="text-primary hover:underline">
             Et {{ otherInactive }} autre{{ otherInactive > 1 ? 's' : '' }}
           </RouterLink>
         </template>
@@ -170,7 +172,7 @@ onMounted(() => run(async () => {
       <!-- Derniers inscrits -->
       <DashboardSection title="Derniers inscrits">
         <template #action>
-          <RouterLink to="/admin/utilisateurs" class="text-primary hover:underline">Tout voir</RouterLink>
+          <RouterLink :to="`${USERS}?role=USER`" class="text-primary hover:underline">Tout voir</RouterLink>
         </template>
         <p v-if="recentLearners.length === 0" class="text-[14px] text-muted">Aucun apprenant inscrit.</p>
         <ul v-else class="flex flex-col divide-y divide-line-soft">
@@ -189,35 +191,19 @@ onMounted(() => run(async () => {
       <!-- Chiffres de la plateforme -->
       <DashboardSection title="Plateforme">
         <ul class="flex flex-col divide-y divide-line-soft">
-          <li v-for="row in platformRows" :key="row.label" class="py-2.5 flex items-center gap-3">
-            <div class="w-8 h-8 rounded-full bg-surface-tint text-primary flex items-center justify-center shrink-0">
-              <Icon :name="row.icon" :size="18"/>
-            </div>
-            <span class="text-[14px] text-ink flex-1">{{ row.label }}</span>
-            <span class="text-[15px] font-semibold text-navy tabular-nums">{{ row.value }}</span>
+          <li v-for="row in platformRows" :key="row.label">
+            <RouterLink :to="row.to"
+                        class="py-2.5 px-1 flex items-center gap-3 rounded-lg hover:bg-surface-tint transition-colors">
+              <div class="w-8 h-8 rounded-full bg-surface-tint text-primary flex items-center justify-center shrink-0">
+                <Icon :name="row.icon" :size="18"/>
+              </div>
+              <span class="text-[14px] text-ink flex-1">{{ row.label }}</span>
+              <span class="text-[15px] font-semibold text-navy tabular-nums">{{ row.value }}</span>
+              <Icon name="chevron_right" :size="18" class="text-muted shrink-0"/>
+            </RouterLink>
           </li>
         </ul>
       </DashboardSection>
-
-      <!-- Raccourcis -->
-      <DashboardSection title="Raccourcis">
-        <div class="flex flex-col gap-2">
-          <RouterLink
-            v-for="link in quickLinks"
-            :key="link.to"
-            :to="link.to"
-            class="flex items-center gap-3 px-3 py-3 rounded-xl bg-surface-tint hover:bg-surface-hover transition-colors"
-          >
-            <div class="w-9 h-9 rounded-full bg-accent/15 text-primary flex items-center justify-center">
-              <Icon :name="link.icon" :size="20"/>
-            </div>
-            <span class="text-[14px] font-medium text-ink flex-1">{{ link.label }}</span>
-            <Icon name="chevron_right" :size="20" class="text-muted"/>
-          </RouterLink>
-        </div>
-      </DashboardSection>
-
-      <PlatformSettingsCard/>
     </div>
   </template>
 </template>
