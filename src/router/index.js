@@ -201,6 +201,12 @@ const routes = [
         meta: {requiresAuth: true, roles: [ROLES.ADMIN, ROLES.MANAGER]}
     },
     {
+        path: '/admin/reglages',
+        name: 'settings',
+        component: () => import('@/views/SettingsView.vue'),
+        meta: {requiresAuth: true, roles: [ROLES.ADMIN, ROLES.MANAGER]}
+    },
+    {
         path: '/admin/badges',
         name: 'admin-badges',
         component: () => import('@/views/BadgesAdminView.vue'),
