@@ -62,6 +62,20 @@ describe('buildImportRows', () => {
     })
 })
 
+describe('buildImportRows et les doublons', () => {
+    it('repère une adresse reprise, même si la première ligne est en erreur', () => {
+        const mapping = {firstName: 0, lastName: 1, email: 2, role: 3, promotion: null}
+        const [first, second] = buildImportRows([
+            {line: 2, cells: ['Alice', 'Martin', 'alice@test.fr', 'chef']},
+            {line: 13, cells: ['Paul', 'Girard', 'ALICE@test.fr', '']}
+        ], mapping, {role: 'USER', promotionId: null}, [])
+
+        expect(first.payload).toBeNull()
+        expect(second.payload).toBeNull()
+        expect(second.errors).toEqual(['Adresse déjà présente à la ligne 2 du fichier.'])
+    })
+})
+
 describe('mergeReport', () => {
     it('réunit les erreurs locales et le rapport du serveur', () => {
         const rows = [
