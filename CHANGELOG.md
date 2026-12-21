@@ -11,6 +11,30 @@ commits qu'elle apporte. La toute première version renvoie vers son tag n'ayant
 
 ---
 
+## [v4.0.0](https://github.com/dalton0x0/butterfly-front/compare/v3.9.1...v4.0.0) - 2026-12-21
+
+Nouvelle navigation. Une barre latérale propre à chaque rôle remplace l'ancien menu avec des
+compteurs (corrections, apprenants à relancer) et une page Réglages. Dans un bloc, l'apprenant
+retrouve ses modules dans la barre latérale, un bouton « Menu » pour revenir à la navigation
+principale, un sommaire « Sur cette page » et un mode lecture. Le tableau de bord ouvre sur une
+carte « Continuer » qui mène au prochain contenu. `Ctrl+K` ouvre une palette de recherche pour
+aller vers une page, un bloc, un module ou un utilisateur. Les filtres de la liste des
+utilisateurs sont gardés dans l'adresse.
+
+Prérequis lisibles. Avant d'assigner ou de retirer un bloc, une fenêtre montre les blocs ajoutés
+ou retirés en chaîne et demande confirmation. Un contenu verrouillé dit à l'apprenant ce qu'il
+reste à terminer (« Terminez d'abord le bloc Java. »). Les badges affichent leur condition
+d'obtention et leur avancement.
+
+Imports et exports. Import d'utilisateurs depuis un fichier CSV avec aperçu, détection des
+doublons et modèle à télécharger. Import de plusieurs cours Markdown en une fois. Export d'un bloc
+en archive ZIP, import d'une archive et modèle d'import commenté. « Exporter en PDF » sur un cours,
+un module ou un bloc (formateurs et administration pour le bloc). Un cours peut porter un support
+PDF, présenté comme les fichiers joints des exercices avec aperçu.
+
+Retouches : l'énoncé d'un exercice et ses fichiers occupent toute la largeur, la fenêtre « Nouveau
+quiz » est plus large et moins haute.
+
 ## [v3.9.1](https://github.com/dalton0x0/butterfly-front/compare/v3.9.0...v3.9.1) - 2026-11-29
 
 Corrections relevées par Lighthouse. Les boutons qui affichent ou masquent un mot de passe ont

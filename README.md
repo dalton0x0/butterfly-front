@@ -176,7 +176,7 @@ anciennes images en gardant `main`, les versions publiées et les dix plus réce
 
 ## Historique des versions
 
-Version courante : **v3.9.1**. Historique complet : [CHANGELOG.md](CHANGELOG.md).
+Version courante : **v4.0.0**. Historique complet : [CHANGELOG.md](CHANGELOG.md).
 
 Prévu ensuite : tests de composants, composants de formulaire réutilisables, titre de page par
 route, sous-titres des vidéos.
