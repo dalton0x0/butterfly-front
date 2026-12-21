@@ -36,6 +36,13 @@ const routes = [
         meta: {requiresAuth: true}
     },
     {
+        // Version imprimable d'un module : tous ses cours en un seul PDF.
+        path: '/modules/:id/imprimer',
+        name: 'module-print',
+        component: () => import('@/views/ModulePrintView.vue'),
+        meta: {requiresAuth: true}
+    },
+    {
         path: '/modules/:id',
         name: 'module-detail',
         component: () => import('@/views/ModuleDetailView.vue'),
