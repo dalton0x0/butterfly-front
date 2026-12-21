@@ -5,7 +5,7 @@
 // Un bloc informatif (règlement, livret d'accueil) est visible par tous les comptes et
 // n'a pas de progression. Seuls l'administrateur et le gestionnaire le gèrent.
 import {computed, onMounted, reactive, ref} from 'vue'
-import {useRoute} from 'vue-router'
+import {useRoute, useRouter} from 'vue-router'
 import {useAsyncTask} from '@/composables/useAsyncTask'
 import {blockService} from '@/services/blockService'
 import {settingsService} from '@/services/settingsService'
@@ -21,6 +21,9 @@ const auth = useAuthStore()
 const {loading, error, run} = useAsyncTask('Impossible de charger les blocs.', {loadingFromStart: true})
 const blocks = ref([])
 const success = ref('')
+const router = useRouter()
+const importing = ref(false)
+const importError = ref('')
 
 // Gestion des blocs réservée à l'administration : un formateur ne crée plus de bloc et ne
 // modifie plus leur fiche ni leurs prérequis. Le serveur refuse de toute façon, l'interface
@@ -275,26 +278,57 @@ function load() {
   })
 }
 
+// Un bloc exporté devient un nouveau bloc. En cas d'erreur, le serveur ne crée rien et
+// explique ce qui ne va pas dans l'archive.
+async function importBlock(event) {
+  const file = event.target.files?.[0]
+  event.target.value = ''
+  if (!file) {
+    return
+  }
+  importError.value = ''
+  importing.value = true
+  try {
+    const created = await blockService.importBlock(file)
+    router.push(`/formateur/contenus/blocs/${created.id}`)
+  } catch (err) {
+    importError.value = err.message || "L'import a échoué."
+  } finally {
+    importing.value = false
+  }
+}
+
 onMounted(load)
 </script>
 
 <template>
   <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
     <h1 class="text-[30px] font-semibold text-navy">{{ kind?.title ?? 'Contenus - Mes blocs' }}</h1>
-    <button
-      v-if="canManageBlocks"
-      class="h-10 px-5 rounded-[10px] bg-primary text-white text-sm font-semibold flex items-center gap-2 hover:opacity-90 transition-opacity self-start"
-      @click="openCreate"
-    >
-      <Icon name="add" :size="18"/>
-      Nouveau bloc
-    </button>
+    <div v-if="canManageBlocks" class="flex items-center gap-2 self-start">
+      <label
+        class="h-10 px-4 rounded-[10px] border border-input bg-surface text-primary text-sm font-semibold flex items-center gap-2 hover:bg-surface-tint transition-colors cursor-pointer"
+        :class="{ 'opacity-60 pointer-events-none': importing }"
+        title="Créer un bloc depuis une archive exportée"
+      >
+        <Icon name="upload" :size="18"/>
+        {{ importing ? 'Import...' : 'Importer un bloc' }}
+        <input type="file" accept=".zip,application/zip" class="sr-only" :disabled="importing" @change="importBlock"/>
+      </label>
+      <button
+        class="h-10 px-5 rounded-[10px] bg-primary text-white text-sm font-semibold flex items-center gap-2 hover:opacity-90 transition-opacity"
+        @click="openCreate"
+      >
+        <Icon name="add" :size="18"/>
+        Nouveau bloc
+      </button>
+    </div>
   </div>
 
   <p v-if="!canManageBlocks" class="text-[14px] text-ink-soft bg-surface-tint rounded-[10px] px-4 py-2.5 mb-5">
     Les blocs sont créés et modifiés par l'administration. Vous gérez le contenu des blocs qui vous sont confiés.
   </p>
   <p v-if="success" class="text-[14px] text-success bg-success/10 rounded-[10px] px-4 py-2.5 mb-5">{{ success }}</p>
+  <p v-if="importError" class="text-[14px] text-danger bg-danger/8 rounded-[10px] px-4 py-2.5 mb-5" role="alert">{{ importError }}</p>
 
   <div v-if="loading" class="text-[15px] text-muted py-10 text-center">Chargement des blocs...</div>
   <div v-else-if="error" class="text-[15px] text-danger bg-danger/8 rounded-[10px] px-4 py-3">{{ error }}</div>
