@@ -228,8 +228,16 @@ onMounted(load)
           @click="exportBlock"
         >
           <Icon name="download" :size="18"/>
-          {{ exporting ? 'Export...' : 'Exporter' }}
+          {{ exporting ? 'Export...' : 'Exporter (ZIP)' }}
         </button>
+        <RouterLink
+          :to="{ name: 'block-print', params: { id: block.id } }"
+          class="h-10 px-4 rounded-[10px] border border-input text-primary text-sm font-semibold flex items-center gap-2 hover:bg-surface-tint transition-colors"
+          title="Imprimer tous les cours du bloc ou les enregistrer en un seul PDF, comme support"
+        >
+          <Icon name="print" :size="18"/>
+          Exporter en PDF
+        </RouterLink>
         <button
           class="h-10 px-5 rounded-[10px] bg-primary text-white text-sm font-semibold flex items-center gap-2 hover:opacity-90 transition-opacity"
           @click="openCreate"

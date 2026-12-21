@@ -39,8 +39,8 @@ const routes = [
         // Version imprimable d'un module : tous ses cours en un seul PDF.
         path: '/modules/:id/imprimer',
         name: 'module-print',
-        component: () => import('@/views/ModulePrintView.vue'),
-        meta: {requiresAuth: true}
+        component: () => import('@/views/PrintView.vue'),
+        meta: {requiresAuth: true, printScope: 'module'}
     },
     {
         path: '/modules/:id',
@@ -107,6 +107,13 @@ const routes = [
         name: 'content-blocks',
         component: () => import('@/views/ContentBlocksView.vue'),
         meta: {requiresAuth: true, roles: [ROLES.TEACHER, ROLES.ADMIN, ROLES.MANAGER]}
+    },
+    {
+        // Version imprimable d'un bloc, pour l'équipe pédagogique : le support à distribuer.
+        path: '/formateur/contenus/blocs/:id/imprimer',
+        name: 'block-print',
+        component: () => import('@/views/PrintView.vue'),
+        meta: {requiresAuth: true, roles: [ROLES.TEACHER, ROLES.ADMIN, ROLES.MANAGER], printScope: 'block'}
     },
     {
         path: '/formateur/contenus/blocs/:id',
