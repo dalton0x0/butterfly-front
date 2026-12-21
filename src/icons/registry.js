@@ -83,6 +83,7 @@ import militaryTechIcon from '@material-symbols/svg-400/outlined/military_tech.s
 import personIcon from '@material-symbols/svg-400/outlined/person.svg?raw'
 import personAddIcon from '@material-symbols/svg-400/outlined/person_add.svg?raw'
 import personRemoveIcon from '@material-symbols/svg-400/outlined/person_remove.svg?raw'
+import printIcon from '@material-symbols/svg-400/outlined/print.svg?raw'
 import pictureAsPdfIcon from '@material-symbols/svg-400/outlined/picture_as_pdf.svg?raw'
 import playArrowIcon from '@material-symbols/svg-400/outlined/play_arrow.svg?raw'
 import playCircleIcon from '@material-symbols/svg-400/outlined/play_circle.svg?raw'
@@ -196,6 +197,7 @@ export const ICONS = {
     person_add: personAddIcon,
     person_remove: personRemoveIcon,
     picture_as_pdf: pictureAsPdfIcon,
+    print: printIcon,
     play_arrow: playArrowIcon,
     play_circle: playCircleIcon,
     power_settings_new: powerSettingsNewIcon,

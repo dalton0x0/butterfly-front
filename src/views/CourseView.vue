@@ -13,6 +13,7 @@ import Icon from '@/components/Icon.vue'
 import MarkdownContent from '@/components/MarkdownContent.vue'
 import ContentNavigation from '@/components/ContentNavigation.vue'
 import PageOutline from '@/components/PageOutline.vue'
+import CoursePdfViewer from '@/components/CoursePdfViewer.vue'
 import {useSidebar} from '@/composables/useSidebar'
 import {useModuleNavigation} from '@/composables/useModuleNavigation'
 import {useLearningContext} from '@/composables/useLearningContext'
@@ -112,8 +113,10 @@ onMounted(load)
               title="Imprimer le cours ou l'enregistrer au format PDF"
               @click="printCourse"
             >
-              <Icon name="picture_as_pdf" :size="18"/>
-              PDF
+              <!-- « Imprimer » plutôt que « PDF » : le support PDF joint au cours a son propre
+                   encadré, les deux ne doivent pas se confondre. -->
+              <Icon name="print" :size="18"/>
+              Imprimer
             </button>
             <button
               type="button"
@@ -147,6 +150,9 @@ onMounted(load)
             ></iframe>
             <video v-else :src="videoSource.src" controls class="w-full h-full"></video>
           </div>
+
+          <CoursePdfViewer v-if="course.pdfFilename" :course-id="course.id" :filename="course.pdfFilename"
+                           :size-bytes="course.pdfSizeBytes"/>
 
           <!-- Contenu rédigé en Markdown, rendu formaté pour l'apprenant -->
           <div ref="contentRoot">

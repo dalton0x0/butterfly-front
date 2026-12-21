@@ -13,6 +13,7 @@ import {ALLOWED_VIDEO_ACCEPT, resolveVideoSource, validateVideoFile} from '@/uti
 import Icon from '@/components/Icon.vue'
 import Breadcrumb from '@/components/Breadcrumb.vue'
 import MarkdownEditor from '@/components/MarkdownEditor.vue'
+import CoursePdfField from '@/components/CoursePdfField.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -26,6 +27,9 @@ const formError = ref('')
 const moduleId = ref(null)
 const moduleName = ref('')
 const form = reactive({name: '', description: '', videoUrl: '', content: ''})
+// Support PDF : géré à part, il ne passe pas par l'enregistrement du formulaire.
+const pdf = reactive({filename: null, sizeBytes: null})
+const pdfRef = ref(null)
 
 const title = computed(() => (isEdit.value ? 'Modifier le cours' : 'Nouveau cours'))
 const backTo = computed(() => `/formateur/contenus/modules/${moduleId.value}`)
@@ -84,6 +88,9 @@ function removeVideo() {
 }
 
 function load() {
+  if (route.query.pdfError) {
+    formError.value = `Le cours est enregistré, mais le PDF n'a pas pu être envoyé : ${route.query.pdfError}. Joignez-le à nouveau.`
+  }
   return run(async () => {
     if (isEdit.value) {
       const course = await courseService.getCourse(courseId.value)
@@ -91,6 +98,8 @@ function load() {
       form.description = course.description || ''
       form.videoUrl = course.videoUrl || ''
       form.content = course.content || ''
+      pdf.filename = course.pdfFilename ?? null
+      pdf.sizeBytes = course.pdfSizeBytes ?? null
       moduleId.value = course.moduleId
       moduleName.value = course.moduleName || 'Module'
     } else {
@@ -133,7 +142,10 @@ async function save() {
     if (isEdit.value) {
       await courseService.updateCourse(courseId.value, payload)
     } else {
-      await courseService.createCourse(payload)
+      const created = await courseService.createCourse(payload)
+      if (!(await sendPendingPdf(created.id))) {
+        return
+      }
     }
     // Nettoyage des images de contenu uploadées cette session mais absentes du contenu final.
     await cleanupUnusedSessionMedia(content)
@@ -142,6 +154,29 @@ async function save() {
   } catch (err) {
     formError.value = err.message || "L'enregistrement a échoué."
     saving.value = false
+  }
+}
+
+/**
+ * Envoie le PDF choisi en création. Le cours existe déjà : en cas d'échec, on ouvre sa page
+ * de modification pour réessayer, plutôt que de perdre le cours ou le fichier en silence.
+ *
+ * @returns {Promise<boolean>} vrai si l'enregistrement peut se terminer
+ */
+async function sendPendingPdf(createdId) {
+  try {
+    await pdfRef.value?.uploadPending(createdId)
+    return true
+  } catch (err) {
+    saving.value = false
+    // La page de modification est une autre route : une nouvelle instance s'y monte. Le
+    // motif passe donc par l'adresse, l'état de cette instance serait perdu.
+    await router.replace({
+      name: 'content-course-edit',
+      params: {id: createdId},
+      query: {pdfError: err.message || 'erreur inconnue'}
+    })
+    return false
   }
 }
 
@@ -269,6 +304,8 @@ onMounted(load)
           <video v-else :src="videoSource.src" controls class="w-full aspect-video"></video>
         </div>
       </div>
+
+      <CoursePdfField ref="pdfRef" :course-id="courseId" :filename="pdf.filename" :size-bytes="pdf.sizeBytes"/>
 
       <div>
         <label for="course-edit-content" class="block text-[13px] font-medium text-ink-soft mb-1.5">Contenu du
