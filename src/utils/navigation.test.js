@@ -60,7 +60,7 @@ describe('buildNavigation', () => {
             .find((item) => item.label === 'Promotions')
 
         expect(group.children).toHaveLength(9)
-        expect(group.children[0]).toEqual({label: 'P1', to: '/admin/utilisateurs?promotion=1', count: 0})
+        expect(group.children[0]).toEqual({label: 'P1', to: '/admin/utilisateurs?promotion=1', count: 0, dynamic: true})
         expect(group.children.at(-1)).toEqual({label: 'Toutes les promotions', to: '/admin/promotions'})
     })
 

@@ -7,7 +7,7 @@ import {useAuthStore} from '@/stores/auth'
 import Icon from './Icon.vue'
 import LogoIcon from './LogoIcon.vue'
 import Avatar from './Avatar.vue'
-import GlobalSearch from './GlobalSearch.vue'
+import CommandPalette from './CommandPalette.vue'
 import config from '@/utils/config.js'
 import {useSidebar} from '@/composables/useSidebar'
 
@@ -36,7 +36,6 @@ async function logout() {
 
 <template>
   <header class="fixed top-0 left-0 w-full z-50 bg-primary-dark shadow-sm h-16">
-    <!-- relative : repère du champ de recherche, qui s'ouvre par-dessus la barre -->
     <div class="relative flex items-center justify-between px-4 md:px-6 w-full h-full">
       <div class="flex items-center gap-2">
         <!-- Tiroir de navigation (petit écran) -->
@@ -53,8 +52,8 @@ async function logout() {
 
       <!-- Actions à droite -->
       <div class="flex items-center gap-2">
-        <!-- Recherche globale -->
-        <GlobalSearch/>
+        <!-- Recherche globale et accès rapide aux pages (Ctrl+K) -->
+        <CommandPalette/>
 
         <!-- Menu utilisateur -->
         <div class="relative">

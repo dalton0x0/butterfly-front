@@ -60,6 +60,7 @@ import helpIcon from '@material-symbols/svg-400/outlined/help.svg?raw'
 import homeIcon from '@material-symbols/svg-400/outlined/home.svg?raw'
 import imageIcon from '@material-symbols/svg-400/outlined/image.svg?raw'
 import infoIcon from '@material-symbols/svg-400/outlined/info.svg?raw'
+import keyboardReturnIcon from '@material-symbols/svg-400/outlined/keyboard_return.svg?raw'
 import keyboardArrowDownIcon from '@material-symbols/svg-400/outlined/keyboard_arrow_down.svg?raw'
 import keyboardArrowUpIcon from '@material-symbols/svg-400/outlined/keyboard_arrow_up.svg?raw'
 import layersIcon from '@material-symbols/svg-400/outlined/layers.svg?raw'
@@ -173,6 +174,7 @@ export const ICONS = {
     image: imageIcon,
     info: infoIcon,
     keyboard_arrow_down: keyboardArrowDownIcon,
+    keyboard_return: keyboardReturnIcon,
     keyboard_arrow_up: keyboardArrowUpIcon,
     layers: layersIcon,
     lightbulb: lightbulbIcon,
