@@ -7,7 +7,8 @@
 import {ROLES} from '@/utils/roles'
 
 /**
- * @typedef {{label: string, to: string, icon?: string, count?: number}} NavLink
+ * @typedef {{label: string, to: string, icon?: string, count?: number, dynamic?: boolean}} NavLink
+ * dynamic : lien tiré des données (une promotion), que la palette ne propose qu'à la recherche.
  * @typedef {{label: string, icon: string, to?: string, count?: number, match?: string[], children?: NavLink[]}} NavItem
  * match : autres préfixes d'adresse qui rendent l'entrée active (ses sous-pages).
  * count : nombre affiché à droite du libellé, absent tant qu'il n'est pas connu.
@@ -48,7 +49,8 @@ function promotionChildren(promotions) {
         ...promotions.slice(0, MAX_SIDEBAR_PROMOTIONS).map((promotion) => ({
             label: promotion.name,
             to: `${USERS}?promotion=${promotion.id}`,
-            count: promotion.userCount
+            count: promotion.userCount,
+            dynamic: true
         })),
         {label: 'Toutes les promotions', to: '/admin/promotions'}
     ]
