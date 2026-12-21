@@ -124,6 +124,16 @@ export const userService = {
     },
 
     /**
+     * Vérifie ou importe des utilisateurs (ADMIN, MANAGER). rows : lignes déjà mises en
+     * correspondance, { line, firstName, lastName, email, role, promotionId }.
+     * Avec dryRun, rien n'est créé : le rapport dit quelles lignes passeraient.
+     */
+    async importUsers(rows, {dryRun = true} = {}) {
+        const envelope = await http.post('/users/import', {rows}, {params: {dryRun}})
+        return envelope.data
+    },
+
+    /**
      * Renvoie le lien d'invitation d'un compte pas encore activé (ADMIN).
      * Le nouveau lien invalide le précédent.
      */

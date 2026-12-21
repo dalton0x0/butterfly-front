@@ -223,13 +223,22 @@ onMounted(load)
 <template>
   <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
     <h1 class="text-[30px] font-semibold text-navy">Gestion des utilisateurs</h1>
-    <RouterLink
-      to="/admin/utilisateurs/nouveau"
-      class="h-10 px-4 rounded-[10px] bg-primary text-white text-sm font-semibold flex items-center gap-2 hover:opacity-90 transition-opacity self-start"
-    >
-      <Icon name="add" :size="20"/>
-      Nouvel utilisateur
-    </RouterLink>
+    <div class="flex items-center gap-2 self-start">
+      <RouterLink
+        to="/admin/utilisateurs/import"
+        class="h-10 px-4 rounded-[10px] border border-line bg-surface text-primary text-sm font-semibold flex items-center gap-2 hover:bg-surface-tint transition-colors"
+      >
+        <Icon name="upload" :size="20"/>
+        Importer un CSV
+      </RouterLink>
+      <RouterLink
+        to="/admin/utilisateurs/nouveau"
+        class="h-10 px-4 rounded-[10px] bg-primary text-white text-sm font-semibold flex items-center gap-2 hover:opacity-90 transition-opacity"
+      >
+        <Icon name="add" :size="20"/>
+        Nouvel utilisateur
+      </RouterLink>
+    </div>
   </div>
 
   <!-- Bascule actifs / supprimés. La corbeille est réservée à l'administrateur. -->
