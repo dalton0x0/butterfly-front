@@ -108,7 +108,7 @@ onMounted(async () => {
 <template>
   <div class="max-w-[900px] mx-auto">
     <Breadcrumb class="print:hidden"
-                :items="[{ label: scope === 'block' ? 'Bloc' : 'Module', to: backTo }, { label: 'Version imprimable' }]"/>
+                :items="[{ label: scope === 'block' ? 'Bloc' : 'Module', to: backTo }, { label: 'Export PDF' }]"/>
 
     <div v-if="loading" class="text-[15px] text-muted py-10 text-center">Préparation du document...</div>
     <div v-else-if="error" class="text-[15px] text-danger bg-danger/8 rounded-[10px] px-4 py-3">{{ error }}</div>
@@ -116,7 +116,8 @@ onMounted(async () => {
     <template v-else-if="documentData">
       <div class="flex flex-wrap items-center justify-between gap-3 bg-surface-tint rounded-[12px] px-4 py-3 mb-6 print:hidden">
         <p class="text-[14px] text-ink-soft">
-          Version imprimable : {{ courseCount }} cours. Choisissez « Enregistrer au format PDF » pour garder un fichier.
+          Export PDF : {{ courseCount }} cours. Dans la fenêtre qui s'ouvre, choisissez « Enregistrer au format PDF »
+          comme destination.
         </p>
         <div class="flex gap-2">
           <RouterLink :to="backTo"
@@ -126,8 +127,8 @@ onMounted(async () => {
           <button type="button" :disabled="courseCount === 0"
                   class="h-9 px-3 rounded-[10px] bg-primary text-white text-[13px] font-semibold inline-flex items-center gap-1 hover:opacity-90 disabled:opacity-60"
                   @click="print">
-            <Icon name="print" :size="16"/>
-            Imprimer
+            <Icon name="picture_as_pdf" :size="16"/>
+            Exporter en PDF
           </button>
         </div>
       </div>

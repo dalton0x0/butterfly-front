@@ -131,10 +131,10 @@ onMounted(load)
             v-if="!module.locked && module.courseCount > 0"
             :to="{ name: 'module-print', params: { id: module.id } }"
             class="h-9 px-3 rounded-[10px] text-[13px] font-semibold text-primary inline-flex items-center gap-1.5 hover:bg-surface-tint transition-colors"
-            title="Imprimer tous les cours du module ou les enregistrer en un seul PDF"
+            title="Tous les cours du module en un seul PDF"
           >
-            <Icon name="print" :size="18"/>
-            Imprimer le module
+            <Icon name="picture_as_pdf" :size="18"/>
+            Exporter en PDF
           </RouterLink>
           <StatusChip v-bind="headerChip"/>
         </div>
