@@ -29,7 +29,7 @@ export const progressService = {
      * Raisons des verrous de l'utilisateur connecté : seuls les éléments verrouillés y figurent.
      * Un module verrouillé seulement par son bloc n'apparaît pas : la raison est celle du bloc.
      * @returns {Promise<{
-     *   blocks: {blockId: number, missingBlocks: {id: number, name: string, completedModules: number, totalModules: number}[]}[],
+     *   blocks: {blockId: number, missingBlocks: {id: number, name: string}[]}[],
      *   modules: {moduleId: number, missingModules: {id: number, name: string}[]}[]
      * }>}
      */
