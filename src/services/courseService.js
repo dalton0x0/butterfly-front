@@ -52,5 +52,33 @@ export const courseService = {
      */
     async deleteCourse(id) {
         await http.delete(`/courses/${id}`)
+    },
+
+    /**
+     * Joint un PDF au cours, ou remplace celui en place (ADMIN, MANAGER, TEACHER du bloc).
+     * @returns {Promise<object>} le cours, avec pdfFilename et pdfSizeBytes
+     */
+    async uploadPdf(courseId, file) {
+        const formData = new FormData()
+        formData.append('file', file)
+        const envelope = await http.put(`/courses/${courseId}/pdf`, formData)
+        return envelope.data
+    },
+
+    /**
+     * Retire le PDF du cours.
+     * @returns {Promise<object>} le cours, sans PDF
+     */
+    async removePdf(courseId) {
+        const envelope = await http.delete(`/courses/${courseId}/pdf`)
+        return envelope.data
+    },
+
+    /**
+     * Télécharge le PDF du cours. Réponse binaire : l'intercepteur renvoie le Blob.
+     * @returns {Promise<Blob>}
+     */
+    async downloadPdf(courseId) {
+        return http.get(`/courses/${courseId}/pdf`, {responseType: 'blob'})
     }
 }
