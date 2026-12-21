@@ -61,3 +61,16 @@ export function fileIcon(filename) {
     const extension = extensionOf(filename)
     return FILE_FORMATS.find((format) => format.extension === extension)?.icon ?? DEFAULT_ICON
 }
+
+// Formats que le navigateur sait afficher dans la page : les autres se téléchargent.
+const PREVIEW_KINDS = {pdf: 'pdf', png: 'image', jpg: 'image', jpeg: 'image'}
+
+/**
+ * Manière d'afficher un fichier dans la page.
+ *
+ * @param {string} filename
+ * @returns {'pdf'|'image'|null} null quand le fichier ne peut que se télécharger
+ */
+export function previewKind(filename) {
+    return PREVIEW_KINDS[extensionOf(filename)] ?? null
+}

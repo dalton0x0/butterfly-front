@@ -1,7 +1,8 @@
 <script setup>
 // Panneau des fichiers joints à l'énoncé d'un exercice.
-// En mode lecture (apprenant), la liste sert uniquement au téléchargement.
-// En mode gestion (formateur), l'ajout et la suppression sont proposés en plus.
+// En mode lecture (apprenant), chaque fichier est une carte : un PDF ou une image
+// s'affichent dans la page, comme le support d'un cours, et tout se télécharge.
+// En mode gestion (formateur), une liste compacte propose l'ajout et la suppression.
 //
 // Sur un exercice qui n'existe pas encore, les fichiers choisis sont mis de côté
 // en mémoire et affichés comme les autres. Le parent appelle uploadPending() une
@@ -17,6 +18,7 @@ import {ALLOWED_ATTACHMENT_ACCEPT, attachmentIcon, validateAttachmentFile} from 
 import {saveBlobAs} from '@/utils/download'
 import Icon from './Icon.vue'
 import Modal from './Modal.vue'
+import DocumentCard from './DocumentCard.vue'
 
 const props = defineProps({
   // null tant que l'exercice n'est pas enregistré : les fichiers sont alors mis en attente
@@ -24,6 +26,10 @@ const props = defineProps({
   // true côté formateur : ajout et suppression proposés en plus du téléchargement
   manageable: {type: Boolean, default: false}
 })
+
+// Après chaque chargement : true s'il y a quelque chose à montrer (des fichiers, ou une
+// erreur à signaler). La page d'un exercice masque la partie fichiers sinon.
+const emit = defineEmits(['loaded'])
 
 const loading = ref(false)
 const error = ref('')
@@ -77,6 +83,7 @@ async function load() {
     error.value = err.message || 'Impossible de charger les pièces jointes.'
   } finally {
     loading.value = false
+    emit('loaded', attachments.value.length > 0 || Boolean(error.value))
   }
 }
 
@@ -213,7 +220,19 @@ onMounted(load)
       {{ manageable ? 'Aucun fichier joint. Ajoutez une consigne, un support ou un jeu de données.' : 'Aucun fichier joint.' }}
     </p>
 
-    <ul v-if="hasFiles" class="flex flex-col gap-2">
+    <!-- Lecture : une carte par fichier, comme le support d'un cours -->
+    <div v-if="!manageable && attachments.length" class="flex flex-col gap-2">
+      <DocumentCard
+        v-for="attachment in attachments"
+        :key="attachment.id"
+        label="Fichier joint"
+        :filename="attachment.filename"
+        :size-bytes="attachment.sizeBytes"
+        :fetch-blob="() => exerciseService.downloadAttachment(exerciseId, attachment.id)"
+      />
+    </div>
+
+    <ul v-else-if="hasFiles" class="flex flex-col gap-2">
       <!-- Fichiers déjà sur le serveur -->
       <li
         v-for="attachment in attachments"
