@@ -35,7 +35,7 @@ async function logout() {
 </script>
 
 <template>
-  <header class="fixed top-0 left-0 w-full z-50 bg-primary-dark shadow-sm h-16">
+  <header class="fixed top-0 left-0 w-full z-50 bg-primary-dark shadow-sm h-16 print:hidden">
     <!-- relative : repère de la recherche, centrée dans la barre -->
     <div class="relative flex items-center justify-between px-4 md:px-6 w-full h-full">
       <div class="flex items-center gap-2">

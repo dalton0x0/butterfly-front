@@ -26,11 +26,11 @@ watch(() => route.name, (name) => {
 <template>
   <div class="min-h-screen flex flex-col">
     <AppNavbar/>
-    <div class="pt-16 flex-1 flex">
+    <div class="pt-16 print:pt-0 flex-1 flex">
       <AppSidebar v-if="!readingMode"/>
       <div class="flex-1 min-w-0 flex flex-col">
         <EmailVerificationBanner/>
-        <main class="flex-grow pt-6 pb-10 px-4 md:px-6">
+        <main class="flex-grow pt-6 pb-10 px-4 md:px-6 print:p-0">
           <div class="max-w-[1200px] mx-auto w-full">
             <slot/>
           </div>
@@ -40,4 +40,3 @@ watch(() => route.name, (name) => {
     <AppFooter/>
   </div>
 </template>
-clear

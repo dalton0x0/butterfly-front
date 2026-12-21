@@ -86,10 +86,10 @@ const linkClass = (active) => active
 
 <template>
   <!-- Voile du tiroir mobile : ferme au clic -->
-  <div v-if="mobileOpen" class="md:hidden fixed inset-0 top-16 z-30 bg-ink/30" @click="closeMobile"></div>
+  <div v-if="mobileOpen" class="md:hidden print:hidden fixed inset-0 top-16 z-30 bg-ink/30" @click="closeMobile"></div>
 
   <aside
-    class="fixed top-16 bottom-0 left-0 z-40 md:sticky md:z-auto md:self-start md:h-[calc(100dvh-4rem)] shrink-0 bg-surface border-r border-line flex flex-col transition-[width,transform] duration-200"
+    class="print:hidden fixed top-16 bottom-0 left-0 z-40 md:sticky md:z-auto md:self-start md:h-[calc(100dvh-4rem)] shrink-0 bg-surface border-r border-line flex flex-col transition-[width,transform] duration-200"
     :class="[
       mobileOpen ? 'translate-x-0 w-64' : '-translate-x-full md:translate-x-0',
       collapsed ? 'md:w-[72px]' : 'md:w-68'
