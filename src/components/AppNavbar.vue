@@ -36,6 +36,7 @@ async function logout() {
 
 <template>
   <header class="fixed top-0 left-0 w-full z-50 bg-primary-dark shadow-sm h-16">
+    <!-- relative : repère de la recherche, centrée dans la barre -->
     <div class="relative flex items-center justify-between px-4 md:px-6 w-full h-full">
       <div class="flex items-center gap-2">
         <!-- Tiroir de navigation (petit écran) -->
@@ -52,8 +53,12 @@ async function logout() {
 
       <!-- Actions à droite -->
       <div class="flex items-center gap-2">
-        <!-- Recherche globale et accès rapide aux pages (Ctrl+K) -->
-        <CommandPalette/>
+        <!-- Recherche globale et accès rapide aux pages (Ctrl+K). Centrée dans la barre à
+             partir des tablettes, à côté du compte sur mobile. Un seul composant dans les
+             deux cas : deux instances réagiraient deux fois au raccourci. -->
+        <div class="sm:absolute sm:left-1/2 sm:top-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2">
+          <CommandPalette/>
+        </div>
 
         <!-- Menu utilisateur -->
         <div class="relative">

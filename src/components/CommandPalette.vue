@@ -196,7 +196,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKeydown))
     @click="toggle"
   >
     <Icon name="search" :size="20"/>
-    <span class="hidden sm:inline text-[13px] w-40 text-left">Rechercher...</span>
+    <span class="hidden sm:inline text-[13px] w-40 md:w-64 lg:w-80 text-left">Rechercher...</span>
     <kbd class="hidden sm:inline text-[11px] font-sans font-semibold px-1.5 py-0.5 rounded bg-white/15">{{ shortcut }}</kbd>
   </button>
 
