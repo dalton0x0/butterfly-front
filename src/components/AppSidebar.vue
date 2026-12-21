@@ -79,6 +79,14 @@ const showBlockNav = computed(() =>
   auth.role === ROLES.USER && showLabels.value && LEARNING_ROUTE_NAMES.includes(route.name)
 )
 
+// Dans un bloc, le bouton « Menu » rouvre la navigation principale (exercices, quiz,
+// badges...) sans repasser par le tableau de bord. Changer de page referme ce menu.
+const mainMenuOpen = ref(false)
+watch(() => route.fullPath, () => {
+  mainMenuOpen.value = false
+})
+const blockNavVisible = computed(() => showBlockNav.value && !mainMenuOpen.value)
+
 const linkClass = (active) => active
   ? 'bg-surface-tint text-primary font-semibold'
   : 'text-ink-soft hover:bg-surface-hover hover:text-ink'
@@ -95,10 +103,31 @@ const linkClass = (active) => active
       collapsed ? 'md:w-[72px]' : 'md:w-68'
     ]"
   >
-    <nav v-if="showBlockNav" class="flex-1 overflow-y-auto px-3 py-4" aria-label="Navigation du bloc">
+    <nav v-if="blockNavVisible" class="flex-1 overflow-y-auto px-3 py-4" aria-label="Navigation du bloc">
+      <button
+        type="button"
+        class="w-full flex items-center gap-2 px-2 h-9 mb-2 rounded-[10px] text-[14px] font-semibold text-ink-soft border border-line hover:bg-surface-hover hover:text-ink transition-colors"
+        :aria-expanded="false"
+        @click="mainMenuOpen = true"
+      >
+        <Icon name="menu" :size="18"/>
+        <span class="flex-1 text-left">Menu</span>
+        <Icon name="chevron_right" :size="18"/>
+      </button>
       <BlockNav/>
     </nav>
     <nav v-else class="flex-1 overflow-y-auto px-3 py-4 flex flex-col gap-1" aria-label="Navigation principale">
+      <!-- Menu ouvert depuis un bloc : le retour au bloc vient en premier -->
+      <button
+        v-if="showBlockNav"
+        type="button"
+        class="w-full flex items-center gap-2 px-2 h-9 mb-2 rounded-[10px] text-[14px] font-semibold text-primary border border-line hover:bg-surface-tint transition-colors"
+        :aria-expanded="true"
+        @click="mainMenuOpen = false"
+      >
+        <Icon name="chevron_left" :size="18"/>
+        <span class="flex-1 text-left">Revenir au bloc</span>
+      </button>
       <template v-for="item in items" :key="item.label">
         <!-- Groupe qui se déplie -->
         <template v-if="item.children">
