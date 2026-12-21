@@ -5,7 +5,7 @@ import config from "@/utils/config.js";
 </script>
 
 <template>
-  <footer class="bg-primary-dark w-full mt-auto py-8 px-6">
+  <footer class="bg-primary-dark w-full mt-auto py-8 px-6 print:hidden">
     <div class="max-w-300 mx-auto grid grid-cols-1 md:grid-cols-[1fr_auto_auto] gap-x-12 gap-y-8">
       <div class="flex flex-col gap-3">
         <div class="flex items-center gap-2 text-white text-[17px] font-semibold">

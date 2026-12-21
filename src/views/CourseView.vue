@@ -48,6 +48,17 @@ const breadcrumb = computed(() => {
   return items
 })
 
+// Export PDF : l'impression du navigateur propose « Enregistrer au format PDF ». La feuille
+// d'impression ne garde que le cours. Le titre de la page devient le nom du fichier proposé.
+function printCourse() {
+  const previousTitle = document.title
+  document.title = course.value.name
+  window.addEventListener('afterprint', () => {
+    document.title = previousTitle
+  }, {once: true})
+  window.print()
+}
+
 async function markCompleted() {
   completeError.value = ''
   completing.value = true
@@ -82,16 +93,28 @@ onMounted(load)
   <div v-else-if="error" class="text-[15px] text-danger bg-danger/8 rounded-[10px] px-4 py-3">{{ error }}</div>
 
   <!-- Sur grand écran, le sommaire occupe une colonne à droite, sauf en mode lecture. -->
-  <div v-else-if="course" class="mx-auto"
+  <div v-else-if="course" class="mx-auto print:!block print:!max-w-none"
        :class="readingMode ? 'max-w-[1000px]' : 'max-w-[1240px] xl:grid xl:grid-cols-[minmax(0,1fr)_220px] xl:gap-8'">
     <div class="min-w-0">
-      <Breadcrumb :items="breadcrumb"/>
+      <Breadcrumb :items="breadcrumb" class="print:hidden"/>
 
-      <article class="bg-surface rounded-2xl shadow-[var(--shadow-card)] overflow-hidden">
+      <article class="bg-surface rounded-2xl shadow-[var(--shadow-card)] overflow-hidden print:shadow-none print:rounded-none">
         <!-- En-tête -->
-        <header class="px-8 pt-10 pb-6 border-b border-line">
+        <header class="px-8 pt-10 pb-6 border-b border-line print:px-0 print:pt-0">
+          <!-- Contexte du cours, imprimé seul : à l'écran, le fil d'Ariane le donne déjà. -->
+          <p v-if="course.moduleName" class="hidden print:block text-[12px] text-muted mb-2">{{ course.moduleName }}</p>
           <div class="flex items-start justify-between gap-4">
             <h1 class="text-[30px] font-semibold text-navy mb-3">{{ course.name }}</h1>
+            <div class="flex items-center gap-1 shrink-0 print:hidden">
+            <button
+              type="button"
+              class="h-9 px-3 rounded-[10px] text-[13px] font-semibold text-primary inline-flex items-center gap-1.5 hover:bg-surface-tint transition-colors"
+              title="Imprimer le cours ou l'enregistrer au format PDF"
+              @click="printCourse"
+            >
+              <Icon name="picture_as_pdf" :size="18"/>
+              PDF
+            </button>
             <button
               type="button"
               class="h-9 px-3 rounded-[10px] text-[13px] font-semibold text-primary inline-flex items-center gap-1.5 hover:bg-surface-tint transition-colors shrink-0"
@@ -101,14 +124,17 @@ onMounted(load)
               <Icon :name="readingMode ? 'close' : 'chrome_reader_mode'" :size="18"/>
               {{ readingMode ? 'Quitter le mode lecture' : 'Mode lecture' }}
             </button>
+            </div>
           </div>
           <p v-if="course.description" class="text-ink-soft">{{ course.description }}</p>
         </header>
 
         <!-- Corps -->
-        <div class="px-8 py-8 text-ink-soft leading-relaxed">
+        <div class="px-8 py-8 text-ink-soft leading-relaxed print:px-0">
           <!-- Vidéo en tête du cours (lien embarqué ou fichier téléversé) -->
-          <div v-if="videoSource" class="aspect-video w-full rounded-xl overflow-hidden mb-8 bg-black">
+          <!-- Une vidéo ne s'imprime pas : le PDF garde son adresse. -->
+          <p v-if="course.videoUrl" class="hidden print:block text-[13px] mb-6">Vidéo du cours : {{ course.videoUrl }}</p>
+          <div v-if="videoSource" class="aspect-video w-full rounded-xl overflow-hidden mb-8 bg-black print:hidden">
             <!-- La bordure est retirée par la classe utilitaire border-0 et non par l'attribut
                  frameborder, supprimé en HTML5 : la présentation relève de la feuille de style. -->
             <iframe
@@ -129,7 +155,7 @@ onMounted(load)
         </div>
 
         <!-- Barre d'actions -->
-        <div class="bg-surface-tint px-6 py-4 flex items-center justify-between gap-4 flex-wrap">
+        <div class="bg-surface-tint px-6 py-4 flex items-center justify-between gap-4 flex-wrap print:hidden">
           <RouterLink
             v-if="course.moduleId"
             :to="`/modules/${course.moduleId}`"
@@ -162,13 +188,14 @@ onMounted(load)
       </article>
 
       <ContentNavigation
+        class="print:hidden"
         :previous="navigation.previous.value"
         :next="navigation.next.value"
         :module-id="course.moduleId"
       />
     </div>
 
-    <aside v-if="!readingMode" class="hidden xl:block">
+    <aside v-if="!readingMode" class="hidden xl:block print:hidden">
       <div class="sticky top-24 pt-10">
         <PageOutline :root="contentRoot" :content-key="course.id"/>
       </div>

@@ -163,3 +163,45 @@ select:disabled {
         transition-duration: 0.01ms !important;
     }
 }
+
+/* Impression et export PDF (bouton « PDF » d'un cours).
+   Les éléments d'interface sont masqués par la variante print: de Tailwind, dans chaque
+   composant. Ici, seulement la mise en page du papier. */
+@media print {
+    @page {
+        size: A4;
+        margin: 18mm 16mm;
+    }
+
+    body {
+        background: white;
+        /* Garde les fonds colorés des blocs de code et des tableaux. */
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+
+    /* Un titre ne reste pas seul en bas de page, coupé de son texte. */
+    h1, h2, h3, h4 {
+        break-after: avoid;
+    }
+
+    /* Un bloc de code, une image ou une citation ne se coupent pas entre deux pages. */
+    pre, img, blockquote, table, figure {
+        break-inside: avoid;
+    }
+
+    /* Une ligne de code trop longue passe à la ligne au lieu d'être coupée par la marge. */
+    pre, pre code {
+        white-space: pre-wrap;
+        word-break: break-word;
+        overflow: visible;
+    }
+
+    /* Sur papier, un lien ne se clique pas : son adresse est écrite à la suite. */
+    .md-content a[href^="http"]::after {
+        content: " (" attr(href) ")";
+        font-size: 0.85em;
+        color: var(--color-muted);
+        word-break: break-all;
+    }
+}

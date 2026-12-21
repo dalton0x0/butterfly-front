@@ -43,7 +43,7 @@ async function resend() {
 </script>
 
 <template>
-  <div v-if="visible" class="bg-warning/10 border-b border-warning/25">
+  <div v-if="visible" class="bg-warning/10 border-b border-warning/25 print:hidden">
     <div class="max-w-[1200px] mx-auto w-full px-6 py-2 flex items-center gap-3 flex-wrap">
       <Icon name="mail" :size="18" class="text-warning shrink-0"/>
 
