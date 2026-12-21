@@ -177,6 +177,12 @@ const routes = [
         meta: {requiresAuth: true, roles: [ROLES.ADMIN, ROLES.MANAGER]}
     },
     {
+        path: '/admin/utilisateurs/import',
+        name: 'user-import',
+        component: () => import('@/views/UserImportView.vue'),
+        meta: {requiresAuth: true, roles: [ROLES.ADMIN, ROLES.MANAGER]}
+    },
+    {
         path: '/admin/utilisateurs/:id',
         name: 'user-detail',
         component: () => import('@/views/UserDetailView.vue'),
