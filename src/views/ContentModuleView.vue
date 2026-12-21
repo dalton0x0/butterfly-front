@@ -14,6 +14,7 @@ import Icon from '@/components/Icon.vue'
 import StatusChip from '@/components/StatusChip.vue'
 import Breadcrumb from '@/components/Breadcrumb.vue'
 import Modal from '@/components/Modal.vue'
+import MarkdownImportModal from '@/components/MarkdownImportModal.vue'
 
 const route = useRoute()
 const moduleId = Number(route.params.id)
@@ -22,6 +23,8 @@ const {loading, error, run} = useAsyncTask('Impossible de charger le module.', {
 const module = ref(null)
 const success = ref('')
 const tab = ref('courses')
+// Import de plusieurs cours depuis des fichiers Markdown.
+const showMarkdownImport = ref(false)
 
 const courses = computed(() => module.value?.courses || [])
 const exercises = computed(() => module.value?.exercises || [])
@@ -242,6 +245,12 @@ function load() {
   })
 }
 
+// La liste se recharge dès qu'un cours est créé : la fenêtre reste ouverte sur son bilan.
+function onMarkdownImported(count) {
+  success.value = `${count} cours importé${count > 1 ? 's' : ''}.`
+  load()
+}
+
 onMounted(load)
 </script>
 
@@ -271,7 +280,15 @@ onMounted(load)
 
     <!-- Cours -->
     <div v-if="tab === 'courses'">
-      <div class="flex justify-end mb-4">
+      <div class="flex justify-end gap-2 mb-4">
+        <button
+          type="button"
+          class="h-10 px-4 rounded-[10px] border border-line bg-surface text-primary text-sm font-semibold flex items-center gap-2 hover:bg-surface-tint transition-colors"
+          @click="showMarkdownImport = true"
+        >
+          <Icon name="upload_file" :size="18"/>
+          Importer des .md
+        </button>
         <RouterLink
           :to="`/formateur/contenus/modules/${moduleId}/cours/nouveau`"
           class="h-10 px-4 rounded-[10px] bg-primary text-white text-sm font-semibold flex items-center gap-2 hover:opacity-90 transition-opacity"
@@ -443,6 +460,13 @@ onMounted(load)
   </template>
 
   <!-- Modale quiz (métadonnées) -->
+  <MarkdownImportModal
+    v-if="showMarkdownImport"
+    :module-id="moduleId"
+    @close="showMarkdownImport = false"
+    @imported="onMarkdownImported"
+  />
+
   <Modal v-if="showQuizForm" @close="showQuizForm = false">
     <div class="px-6 pt-6 pb-6 w-full max-w-[520px]">
       <h3 class="text-[20px] font-semibold text-navy mb-5">{{ quizEditing ? 'Modifier le quiz' : 'Nouveau quiz' }}</h3>
