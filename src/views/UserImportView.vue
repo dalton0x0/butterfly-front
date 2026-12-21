@@ -10,6 +10,7 @@ import {userService} from '@/services/userService'
 import {promotionService} from '@/services/promotionService'
 import {grantableRoles, roleChip, ROLES} from '@/utils/roles'
 import {decodeCsv, parseCsv} from '@/utils/csv'
+import {saveBlobAs} from '@/utils/download'
 import {
   buildImportRows,
   guessMapping,
@@ -102,12 +103,7 @@ function onDrop(event) {
 }
 
 function downloadTemplate() {
-  const url = URL.createObjectURL(new Blob([templateCsv()], {type: 'text/csv;charset=utf-8'}))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = 'modele-import-utilisateurs.csv'
-  link.click()
-  URL.revokeObjectURL(url)
+  saveBlobAs(new Blob([templateCsv()], {type: 'text/csv;charset=utf-8'}), 'modele-import-utilisateurs.csv')
 }
 
 // Envoie les lignes sans erreur locale. Avec dryRun, le serveur vérifie sans rien créer.
