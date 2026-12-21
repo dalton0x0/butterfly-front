@@ -3,9 +3,11 @@
 
   Les pages viennent du menu de la barre latérale du rôle : la palette ne propose jamais
   une page que le menu cache. Les liens tirés des données (une promotion) n'apparaissent
-  qu'à la recherche : sans saisie, ils allongeraient la liste. Le filtre ignore la casse et les accents : « reglages »
-  trouve « Réglages ».
+  qu'à la recherche : sans saisie, ils allongeraient la liste.
+  Le filtre ignore la casse et les accents : « reglages » trouve « Réglages ».
 */
+
+import {normalize} from '@/utils/text'
 
 // Pages hors barre latérale, ouvertes depuis le menu du compte.
 const ACCOUNT_PAGES = [
@@ -14,14 +16,6 @@ const ACCOUNT_PAGES = [
 
 // Au-delà, la liste des pages pousserait les résultats du serveur hors de l'écran.
 export const MAX_FILTERED_PAGES = 6
-
-/**
- * @param {string} text
- * @returns {string} le texte en minuscules, sans accents
- */
-export function normalize(text) {
-    return (text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
-}
 
 /**
  * Aplatit les entrées du menu en pages. Un lien d'un groupe garde le nom du groupe en
