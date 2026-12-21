@@ -30,6 +30,27 @@ import {buildPageParams, DEFAULT_PAGE_SIZE, normalizePage} from '@/utils/paginat
 
 export const blockService = {
     /**
+     * Exporte un bloc en archive ZIP : un manifeste et un fichier Markdown par texte.
+     * Réponse binaire : l'intercepteur renvoie directement le Blob.
+     * @returns {Promise<Blob>}
+     */
+    async exportBlock(id) {
+        return http.get(`/blocks/${id}/export`, {responseType: 'blob'})
+    },
+
+    /**
+     * Crée un nouveau bloc depuis une archive d'export. En cas d'erreur, rien n'est créé.
+     * @param {File} file l'archive ZIP
+     * @returns {Promise<object>} le bloc créé
+     */
+    async importBlock(file) {
+        const formData = new FormData()
+        formData.append('file', file)
+        const envelope = await http.post('/blocks/import', formData)
+        return envelope.data
+    },
+
+    /**
      * Récupère la liste paginée des blocs filtrée par nom si un terme est fourni.
      */
     async getBlocks({page = 0, size = 100, sort, search} = {}) {

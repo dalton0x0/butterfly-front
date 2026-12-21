@@ -12,6 +12,8 @@ import Icon from '@/components/Icon.vue'
 import StatusChip from '@/components/StatusChip.vue'
 import Breadcrumb from '@/components/Breadcrumb.vue'
 import Modal from '@/components/Modal.vue'
+import {saveBlobAs} from '@/utils/download'
+import {slugify} from '@/utils/text'
 
 const route = useRoute()
 const auth = useAuthStore()
@@ -20,6 +22,8 @@ const blockId = Number(route.params.id)
 const {loading, error, run} = useAsyncTask('Impossible de charger le bloc.', {loadingFromStart: true})
 const block = ref(null)
 const success = ref('')
+const exporting = ref(false)
+const exportError = ref('')
 
 const sortedModules = computed(() =>
   [...(block.value?.modules || [])].sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
@@ -171,6 +175,21 @@ async function savePrereq() {
   }
 }
 
+// Archive ZIP du bloc : un manifeste et un fichier Markdown par texte, réimportable ici
+// ou sur une autre instance de Butterfly.
+async function exportBlock() {
+  exportError.value = ''
+  exporting.value = true
+  try {
+    const blob = await blockService.exportBlock(block.value.id)
+    saveBlobAs(blob, `bloc-${slugify(block.value.name)}.zip`)
+  } catch (err) {
+    exportError.value = err.message || "L'export a échoué."
+  } finally {
+    exporting.value = false
+  }
+}
+
 function load() {
   return run(async () => {
     block.value = await blockService.getBlock(blockId)
@@ -202,6 +221,16 @@ onMounted(load)
           Membres
         </RouterLink>
         <button
+          type="button"
+          :disabled="exporting"
+          class="h-10 px-4 rounded-[10px] border border-input text-primary text-sm font-semibold flex items-center gap-2 hover:bg-surface-tint transition-colors disabled:opacity-60"
+          title="Télécharger le bloc en archive ZIP, pour le réimporter ou le partager"
+          @click="exportBlock"
+        >
+          <Icon name="download" :size="18"/>
+          {{ exporting ? 'Export...' : 'Exporter' }}
+        </button>
+        <button
           class="h-10 px-5 rounded-[10px] bg-primary text-white text-sm font-semibold flex items-center gap-2 hover:opacity-90 transition-opacity"
           @click="openCreate"
         >
@@ -212,6 +241,7 @@ onMounted(load)
     </div>
 
     <p v-if="success" class="text-[14px] text-success bg-success/10 rounded-[10px] px-4 py-2.5 mb-5">{{ success }}</p>
+    <p v-if="exportError" class="text-[14px] text-danger bg-danger/8 rounded-[10px] px-4 py-2.5 mb-5" role="alert">{{ exportError }}</p>
 
     <div v-if="sortedModules.length === 0" class="text-[15px] text-muted py-10 text-center">
       Aucun module dans ce bloc. Créez le premier.

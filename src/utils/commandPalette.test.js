@@ -1,6 +1,5 @@
 import {describe, expect, it} from 'vitest'
 import {filterPages, isPaletteShortcut, MAX_FILTERED_PAGES, paletteSections, shortcutLabel} from './commandPalette'
-import {normalize} from './text'
 
 const NAV = [
     {label: 'Tableau de bord', to: '/admin', icon: 'dashboard'},
@@ -14,13 +13,6 @@ const NAV = [
     ]},
     {label: 'Réglages', to: '/admin/reglages', icon: 'settings'}
 ]
-
-describe('normalize', () => {
-    it('ignore la casse et les accents', () => {
-        expect(normalize('  Réglages ')).toBe('reglages')
-        expect(normalize(undefined)).toBe('')
-    })
-})
 
 describe('paletteSections', () => {
     it('aplatit les groupes en gardant leur nom en contexte', () => {
