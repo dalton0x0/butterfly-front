@@ -106,9 +106,21 @@ export function matchPromotion(value, promotions) {
  */
 export function buildImportRows(records, mapping, defaults, promotions) {
     const cell = (record, key) => (mapping[key] == null ? '' : record.cells[mapping[key]] ?? '').trim()
+    // Doublons repérés sur tout le fichier : une ligne en erreur n'est pas envoyée au
+    // serveur, qui ne verrait donc pas son adresse reprise plus bas.
+    const firstLineByEmail = new Map()
 
     return records.map((record) => {
         const errors = []
+        const email = cell(record, 'email')
+        const emailKey = normalize(email)
+        if (emailKey) {
+            if (firstLineByEmail.has(emailKey)) {
+                errors.push(`Adresse déjà présente à la ligne ${firstLineByEmail.get(emailKey)} du fichier.`)
+            } else {
+                firstLineByEmail.set(emailKey, record.line)
+            }
+        }
         const roleCell = cell(record, 'role')
         const parsedRole = parseRole(roleCell)
         if (parsedRole === undefined) {
@@ -131,7 +143,7 @@ export function buildImportRows(records, mapping, defaults, promotions) {
             line: record.line,
             firstName: cell(record, 'firstName'),
             lastName: cell(record, 'lastName'),
-            email: cell(record, 'email')
+            email
         }
         return {
             ...row,
