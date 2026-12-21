@@ -13,7 +13,7 @@ import Icon from '@/components/Icon.vue'
 import MarkdownContent from '@/components/MarkdownContent.vue'
 import ContentNavigation from '@/components/ContentNavigation.vue'
 import PageOutline from '@/components/PageOutline.vue'
-import CoursePdfViewer from '@/components/CoursePdfViewer.vue'
+import DocumentCard from '@/components/DocumentCard.vue'
 import {useSidebar} from '@/composables/useSidebar'
 import {useModuleNavigation} from '@/composables/useModuleNavigation'
 import {useLearningContext} from '@/composables/useLearningContext'
@@ -151,8 +151,9 @@ onMounted(load)
             <video v-else :src="videoSource.src" controls class="w-full h-full"></video>
           </div>
 
-          <CoursePdfViewer v-if="course.pdfFilename" :course-id="course.id" :filename="course.pdfFilename"
-                           :size-bytes="course.pdfSizeBytes"/>
+          <DocumentCard v-if="course.pdfFilename" class="mb-8" label="Support du cours"
+                        :filename="course.pdfFilename" :size-bytes="course.pdfSizeBytes"
+                        :fetch-blob="() => courseService.downloadPdf(course.id)"/>
 
           <!-- Contenu rédigé en Markdown, rendu formaté pour l'apprenant -->
           <div ref="contentRoot">

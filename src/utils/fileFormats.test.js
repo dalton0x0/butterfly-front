@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest'
-import {extensionOf, fileIcon, isAllowedFile} from './fileFormats'
+import {extensionOf, fileIcon, isAllowedFile, previewKind} from './fileFormats'
 import {fitsInOneSubmission, validateUploadFile} from './upload'
 import {validateAttachmentFile} from './attachment'
 
@@ -66,5 +66,14 @@ describe('validateAttachmentFile', () => {
     it('refuse une pièce jointe de plus de 10 Mo', () => {
         expect(validateAttachmentFile({name: 'support.pdf', type: 'application/pdf', size: 11 * MO}))
             .toContain('10 Mo')
+    })
+})
+
+describe('previewKind', () => {
+    it('affiche les PDF et les images, télécharge le reste', () => {
+        expect(previewKind('Support.PDF')).toBe('pdf')
+        expect(previewKind('schema.jpeg')).toBe('image')
+        expect(previewKind('notes.docx')).toBeNull()
+        expect(previewKind('sans-extension')).toBeNull()
     })
 })
