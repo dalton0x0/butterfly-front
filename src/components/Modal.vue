@@ -4,6 +4,11 @@
 import {onMounted, onUnmounted} from 'vue'
 import Icon from './Icon.vue'
 
+defineProps({
+  // Largeur maximale : sm pour une confirmation, lg pour une liste.
+  size: {type: String, default: 'sm'}
+})
+
 const emit = defineEmits(['close'])
 
 function onKey(e) {
@@ -20,7 +25,8 @@ onUnmounted(() => document.removeEventListener('keydown', onKey))
       class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
       @click.self="emit('close')"
     >
-      <div class="bg-surface rounded-2xl shadow-xl w-full max-w-[420px] overflow-hidden relative">
+      <div class="bg-surface rounded-2xl shadow-xl w-full overflow-hidden relative"
+           :class="size === 'lg' ? 'max-w-[720px]' : 'max-w-[420px]'">
         <button
           class="absolute top-3 right-3 text-muted hover:text-ink p-1.5 rounded-full hover:bg-surface-tint transition-colors z-10"
           aria-label="Fermer"
