@@ -260,8 +260,20 @@ onMounted(load)
 
   <template v-else-if="module">
     <Breadcrumb :items="breadcrumb"/>
-    <h1 class="text-[30px] font-semibold text-navy mb-1">{{ module.name }}</h1>
-    <p class="text-ink-soft mb-6">Gestion du contenu du module</p>
+    <div class="flex flex-wrap items-start justify-between gap-3 mb-6">
+      <div>
+        <h1 class="text-[30px] font-semibold text-navy mb-1">{{ module.name }}</h1>
+        <p class="text-ink-soft">Gestion du contenu du module</p>
+      </div>
+      <RouterLink
+        :to="{ name: 'module-print', params: { id: moduleId }, query: { from: route.fullPath } }"
+        class="h-10 px-4 rounded-[10px] border border-input text-primary text-sm font-semibold flex items-center gap-2 hover:bg-surface-tint transition-colors"
+        title="Imprimer tous les cours du module ou les enregistrer en un seul PDF"
+      >
+        <Icon name="print" :size="18"/>
+        Imprimer le module
+      </RouterLink>
+    </div>
 
     <p v-if="success" class="text-[14px] text-success bg-success/10 rounded-[10px] px-4 py-2.5 mb-5">{{ success }}</p>
 
@@ -467,8 +479,8 @@ onMounted(load)
     @imported="onMarkdownImported"
   />
 
-  <Modal v-if="showQuizForm" @close="showQuizForm = false">
-    <div class="px-6 pt-6 pb-6 w-full max-w-[520px]">
+  <Modal v-if="showQuizForm" size="lg" @close="showQuizForm = false">
+    <div class="px-6 pt-6 pb-6 w-full">
       <h3 class="text-[20px] font-semibold text-navy mb-5">{{ quizEditing ? 'Modifier le quiz' : 'Nouveau quiz' }}</h3>
       <div class="flex flex-col gap-4">
         <div>
@@ -480,75 +492,81 @@ onMounted(load)
           <label class="block text-[13px] font-medium text-ink-soft mb-1.5" for="module-content">
             Consigne du quiz <span class="text-muted font-normal">(facultative)</span>
           </label>
-          <textarea id="module-content" v-model="quizForm.content" rows="4" maxlength="50000"
+          <textarea id="module-content" v-model="quizForm.content" rows="3" maxlength="50000"
                     placeholder="Instructions affichées avant le quiz"
                     class="w-full border border-input rounded-[10px] px-3 py-2 text-[14px] text-ink focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors resize-none"></textarea>
         </div>
-        <div class="flex flex-col gap-3 border-t border-line-soft pt-4">
-          <p class="text-[13px] font-medium text-ink-soft">Ordre de présentation</p>
+        <!-- Réglages sur deux colonnes : la fenêtre s'élargit au lieu de s'allonger.
+             À gauche le déroulé et l'attente, à droite ce que l'apprenant voit après une tentative. -->
+        <div class="grid md:grid-cols-2 gap-x-8 gap-y-5 border-t border-line-soft pt-4">
+          <div class="flex flex-col gap-5">
+            <div class="flex flex-col gap-3">
+              <p class="text-[13px] font-medium text-ink-soft">Ordre de présentation</p>
 
-          <label class="flex items-start gap-3 cursor-pointer">
-            <input v-model="quizForm.shuffleQuestions" type="checkbox"
-                   class="mt-0.5 w-4 h-4 accent-[var(--color-primary)] cursor-pointer"/>
-            <span>
-              <span class="block text-[14px] text-ink">Mélanger les questions</span>
-              <span class="block text-[12px] text-muted">
-                Chaque apprenant reçoit les questions dans un ordre différent.
-              </span>
-            </span>
-          </label>
+              <label class="flex items-start gap-3 cursor-pointer">
+                <input v-model="quizForm.shuffleQuestions" type="checkbox"
+                       class="mt-0.5 w-4 h-4 accent-[var(--color-primary)] cursor-pointer"/>
+                <span>
+                  <span class="block text-[14px] text-ink">Mélanger les questions</span>
+                  <span class="block text-[12px] text-muted">
+                    Chaque apprenant reçoit les questions dans un ordre différent.
+                  </span>
+                </span>
+              </label>
 
-          <label class="flex items-start gap-3 cursor-pointer">
-            <input v-model="quizForm.shuffleOptions" type="checkbox"
-                   class="mt-0.5 w-4 h-4 accent-[var(--color-primary)] cursor-pointer"/>
-            <span>
-              <span class="block text-[14px] text-ink">Mélanger les réponses</span>
-              <span class="block text-[12px] text-muted">
-                L'ordre des options change à l'intérieur de chaque question.
-              </span>
-            </span>
-          </label>
-        </div>
-        <div class="flex flex-col gap-3 border-t border-line-soft pt-4">
-          <p class="text-[13px] font-medium text-ink-soft">Après une tentative échouée, l'apprenant voit</p>
+              <label class="flex items-start gap-3 cursor-pointer">
+                <input v-model="quizForm.shuffleOptions" type="checkbox"
+                       class="mt-0.5 w-4 h-4 accent-[var(--color-primary)] cursor-pointer"/>
+                <span>
+                  <span class="block text-[14px] text-ink">Mélanger les réponses</span>
+                  <span class="block text-[12px] text-muted">
+                    L'ordre des options change à l'intérieur de chaque question.
+                  </span>
+                </span>
+              </label>
+            </div>
+            <div>
+              <label class="block text-[13px] font-medium text-ink-soft mb-1.5" for="quiz-cooldown">
+                Attente après un échec <span class="text-muted font-normal">(en minutes, facultative)</span>
+              </label>
+              <input id="quiz-cooldown" v-model="quizForm.retryCooldownMinutes" type="number" min="1" max="10080"
+                     placeholder="Aucune attente"
+                     class="w-full h-10 px-3 border border-input rounded-[10px] text-[14px] text-ink focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors"/>
+              <p class="text-[12px] text-muted mt-1.5">
+                Empêche de trouver les réponses en enchaînant les tentatives. Laissez vide pour
+                autoriser une nouvelle tentative immédiate.
+              </p>
+            </div>
+          </div>
+          <div class="flex flex-col gap-5">
+            <div class="flex flex-col gap-3">
+              <p class="text-[13px] font-medium text-ink-soft">Après une tentative échouée, l'apprenant voit</p>
 
-          <label v-for="mode in FEEDBACK_MODES" :key="mode.value" class="flex items-start gap-3 cursor-pointer">
-            <input v-model="quizForm.feedbackMode" type="radio" :value="mode.value"
-                   class="mt-0.5 w-4 h-4 accent-[var(--color-primary)] cursor-pointer"/>
-            <span>
-              <span class="block text-[14px] text-ink">{{ mode.label }}</span>
-              <span class="block text-[12px] text-muted">{{ mode.hint }}</span>
-            </span>
-          </label>
-        </div>
+              <label v-for="mode in FEEDBACK_MODES" :key="mode.value" class="flex items-start gap-3 cursor-pointer">
+                <input v-model="quizForm.feedbackMode" type="radio" :value="mode.value"
+                       class="mt-0.5 w-4 h-4 accent-[var(--color-primary)] cursor-pointer"/>
+                <span>
+                  <span class="block text-[14px] text-ink">{{ mode.label }}</span>
+                  <span class="block text-[12px] text-muted">{{ mode.hint }}</span>
+                </span>
+              </label>
+            </div>
+            <div class="flex flex-col gap-3">
+              <p class="text-[13px] font-medium text-ink-soft">Après une réussite</p>
 
-        <div class="flex flex-col gap-3 border-t border-line-soft pt-4">
-          <p class="text-[13px] font-medium text-ink-soft">Après une réussite</p>
-
-          <label class="flex items-start gap-3 cursor-pointer">
-            <input v-model="quizForm.showCorrectionOnPass" type="checkbox"
-                   class="mt-0.5 w-4 h-4 accent-[var(--color-primary)] cursor-pointer"/>
-            <span>
-              <span class="block text-[14px] text-ink">Montrer la correction complète</span>
-              <span class="block text-[12px] text-muted">
-                Le score et le résultat sont toujours affichés. Masquer la correction limite
-                sa circulation d'une promotion à l'autre ou d'une personne à l'autre.
-              </span>
-            </span>
-          </label>
-        </div>
-
-        <div class="border-t border-line-soft pt-4">
-          <label class="block text-[13px] font-medium text-ink-soft mb-1.5" for="quiz-cooldown">
-            Attente après un échec <span class="text-muted font-normal">(en minutes, facultative)</span>
-          </label>
-          <input id="quiz-cooldown" v-model="quizForm.retryCooldownMinutes" type="number" min="1" max="10080"
-                 placeholder="Aucune attente"
-                 class="w-full h-10 px-3 border border-input rounded-[10px] text-[14px] text-ink focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors"/>
-          <p class="text-[12px] text-muted mt-1.5">
-            Empêche de trouver les réponses en enchaînant les tentatives. Laissez vide pour
-            autoriser une nouvelle tentative immédiate.
-          </p>
+              <label class="flex items-start gap-3 cursor-pointer">
+                <input v-model="quizForm.showCorrectionOnPass" type="checkbox"
+                       class="mt-0.5 w-4 h-4 accent-[var(--color-primary)] cursor-pointer"/>
+                <span>
+                  <span class="block text-[14px] text-ink">Montrer la correction complète</span>
+                  <span class="block text-[12px] text-muted">
+                    Le score et le résultat sont toujours affichés. Masquer la correction limite
+                    sa circulation d'une promotion à l'autre ou d'une personne à l'autre.
+                  </span>
+                </span>
+              </label>
+            </div>
+          </div>
         </div>
 
         <p v-if="quizError" class="text-[13px] text-danger">{{ quizError }}</p>
