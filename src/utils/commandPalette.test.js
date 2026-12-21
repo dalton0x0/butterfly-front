@@ -1,5 +1,6 @@
 import {describe, expect, it} from 'vitest'
-import {filterPages, isPaletteShortcut, MAX_FILTERED_PAGES, normalize, paletteSections, shortcutLabel} from './commandPalette'
+import {filterPages, isPaletteShortcut, MAX_FILTERED_PAGES, paletteSections, shortcutLabel} from './commandPalette'
+import {normalize} from './text'
 
 const NAV = [
     {label: 'Tableau de bord', to: '/admin', icon: 'dashboard'},
