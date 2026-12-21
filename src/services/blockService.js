@@ -39,6 +39,14 @@ export const blockService = {
     },
 
     /**
+     * Modèle d'archive à remplir : un bloc d'exemple et un LISEZ-MOI qui explique le format.
+     * @returns {Promise<Blob>}
+     */
+    async downloadImportTemplate() {
+        return http.get('/blocks/import/template', {responseType: 'blob'})
+    },
+
+    /**
      * Crée un nouveau bloc depuis une archive d'export. En cas d'erreur, rien n'est créé.
      * @param {File} file l'archive ZIP
      * @returns {Promise<object>} le bloc créé
