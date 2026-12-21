@@ -36,6 +36,8 @@ const loading = ref(true)
 const error = ref('')
 const exercise = ref(null)
 const submissions = ref([])
+// Partie « Fichiers joints » de l'énoncé, affichée seulement s'il y a des fichiers.
+const showAttachments = ref(false)
 const navigation = useModuleNavigation(CONTENT_TYPES.EXERCISE)
 const learningContext = useLearningContext()
 
@@ -271,22 +273,22 @@ onMounted(load)
   <template v-else-if="exercise">
     <Breadcrumb :items="breadcrumb"/>
 
-    <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
-      <!-- Énoncé -->
-      <div class="lg:col-span-3 flex flex-col gap-5">
-        <div class="bg-surface rounded-2xl shadow-[var(--shadow-card)] p-6">
-          <h1 class="text-[30px] font-semibold text-navy mb-4">{{ exercise.name }}</h1>
-          <MarkdownContent :source="exercise.content"/>
-        </div>
+    <!-- Énoncé et fichiers joints sur toute la largeur : on lit d'abord, puis on rend.
+         Un PDF déplié dispose ainsi de toute la largeur pour se lire. -->
+    <div class="bg-surface rounded-2xl shadow-[var(--shadow-card)] p-6 mb-6">
+      <h1 class="text-[30px] font-semibold text-navy mb-4">{{ exercise.name }}</h1>
+      <MarkdownContent :source="exercise.content"/>
 
-        <!-- Sans la prop manageable, le composant se limite au téléchargement. -->
-        <div class="bg-surface rounded-2xl shadow-[var(--shadow-card)] p-6">
-          <ExerciseAttachments :exercise-id="exercise.id"/>
-        </div>
+      <!-- v-show et non v-if : le composant doit rester monté pour charger la liste.
+           Sans fichier, la partie disparaît au lieu d'annoncer « Aucun fichier joint ». -->
+      <div v-show="showAttachments" class="mt-6 pt-6 border-t border-line">
+        <ExerciseAttachments :exercise-id="exercise.id" @loaded="showAttachments = $event"/>
       </div>
+    </div>
 
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
       <!-- Dépôt + historique -->
-      <div class="lg:col-span-2 flex flex-col gap-6">
+      <div class="contents">
         <!-- Dépôt (apprenant uniquement) -->
         <div v-if="canSubmit" class="bg-surface rounded-2xl shadow-[var(--shadow-card)] p-5">
           <h3 class="text-[17px] font-semibold text-ink mb-4">Déposer ma solution</h3>
@@ -362,8 +364,8 @@ onMounted(load)
           </button>
         </div>
 
-        <!-- Historique -->
-        <div class="bg-surface rounded-2xl shadow-[var(--shadow-card)] p-5">
+        <!-- Historique. Sans dépôt (formateur), il prend toute la largeur. -->
+        <div class="bg-surface rounded-2xl shadow-[var(--shadow-card)] p-5" :class="{ 'lg:col-span-2': !canSubmit }">
           <h3 class="text-[17px] font-semibold text-ink mb-4">Historique des soumissions</h3>
 
           <label for="exercise-submission-edit-file" class="sr-only">Fichier à ajouter à la soumission</label>
