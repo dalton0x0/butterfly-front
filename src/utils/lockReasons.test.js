@@ -9,8 +9,8 @@ import {
     moduleOrBlockLockText
 } from './lockReasons.js'
 
-const java = {id: 1, name: 'Java', completedModules: 3, totalModules: 5}
-const sql = {id: 2, name: 'SQL', completedModules: 0, totalModules: 4}
+const java = {id: 1, name: 'Java'}
+const sql = {id: 2, name: 'SQL'}
 
 describe('joinNames', () => {
     it('joint un, deux ou trois noms à la française', () => {
