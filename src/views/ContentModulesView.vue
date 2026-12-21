@@ -233,9 +233,9 @@ onMounted(load)
         <RouterLink
           :to="{ name: 'block-print', params: { id: block.id } }"
           class="h-10 px-4 rounded-[10px] border border-input text-primary text-sm font-semibold flex items-center gap-2 hover:bg-surface-tint transition-colors"
-          title="Imprimer tous les cours du bloc ou les enregistrer en un seul PDF, comme support"
+          title="Tous les cours du bloc en un seul PDF, comme support à distribuer"
         >
-          <Icon name="print" :size="18"/>
+          <Icon name="picture_as_pdf" :size="18"/>
           Exporter en PDF
         </RouterLink>
         <button

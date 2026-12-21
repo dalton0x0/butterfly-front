@@ -110,13 +110,13 @@ onMounted(load)
             <button
               type="button"
               class="h-9 px-3 rounded-[10px] text-[13px] font-semibold text-primary inline-flex items-center gap-1.5 hover:bg-surface-tint transition-colors"
-              title="Imprimer le cours ou l'enregistrer au format PDF"
+              title="Enregistrer le cours au format PDF, ou l'imprimer"
               @click="printCourse"
             >
-              <!-- « Imprimer » plutôt que « PDF » : le support PDF joint au cours a son propre
-                   encadré, les deux ne doivent pas se confondre. -->
-              <Icon name="print" :size="18"/>
-              Imprimer
+              <!-- Le support PDF joint au cours porte son nom de fichier en titre : il ne se
+                   confond pas avec cet export du cours lui-même. -->
+              <Icon name="picture_as_pdf" :size="18"/>
+              Exporter en PDF
             </button>
             <button
               type="button"
